@@ -219,7 +219,7 @@
 
 <script>
 "use strict";
-const APP_VERSION='1.0 — 2026-12-27';
+const APP_VERSION='1.1 — 2026-12-27';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:''};
@@ -340,7 +340,12 @@ function syncAdd(o){return jsonp({action:'add',data:JSON.stringify(o)});}
 function syncList(dk){return jsonp({action:'list',date:dk||'all'});}
 function syncMark(no,field,val){return jsonp({action:'mark',no:no,field:field,val:val});}
 function testSync(){
+  const u=(document.getElementById('sSheetUrl').value||'').trim();
+  if(u)shop.sheetUrl=u;
+  const sm=document.getElementById('sMode');if(sm)shop.mode=sm.value;
+  persist();applyMode();
   if(!shop.sheetUrl){toast(tr('nourl'));return;}
+  toast('...');
   jsonp({action:'ping'}).then(d=>toast(d&&d.ok?tr('connok'):tr('syncfail'))).catch(()=>toast(tr('syncfail')));
 }
 
@@ -374,7 +379,7 @@ function buildSelects(){
   const sv=document.getElementById('sVatOn');
   if(sv){sv.innerHTML=`<option value="no">${tr('vat')[0]}</option><option value="yes">${tr('vat')[1]}</option>`;sv.value=shop.vatOn||'no';}
   const sm=document.getElementById('sMode');
-  if(sm){sm.innerHTML=`<option value="shop">${tr('t_modeShop')}</option><option value="driver">${tr('t_modeDriver')}</option>`;sm.value=shop.mode||'shop';}
+  if(sm){sm.innerHTML=`<option value="shop">${tr('t_modeShop')}</option><option value="driver">${tr('t_modeDriver')}</option>`;sm.value=shop.mode||'shop';sm.onchange=function(){shop.mode=sm.value;persist();applyMode();};}
 }
 
 /* ---------- tabs ---------- */
