@@ -138,6 +138,11 @@
     <button class="btn-soft" style="width:auto;padding:8px 14px;border-radius:8px;border:0;cursor:pointer" data-t="t_refresh" onclick="renderDriverOrders()">🔄 تحديث</button>
   </div>
   <p class="hint" id="driverSub"></p>
+  <div class="two">
+    <div><label data-t="t_from">من</label><input id="ordFrom" type="date" onchange="applyOrdFilter()"></div>
+    <div><label data-t="t_to">إلى</label><input id="ordTo" type="date" onchange="applyOrdFilter()"></div>
+  </div>
+  <button class="btn-soft" style="width:auto;padding:7px 14px;border-radius:8px;border:0;cursor:pointer;margin:6px 0" data-t="t_today" onclick="setToday('ordFrom','ordTo');applyOrdFilter()">اليوم</button>
   <div id="ordList" style="margin-top:8px"></div>
 </div>
 
@@ -147,6 +152,11 @@
     <div><span data-t="t_daysales">مبيعات اليوم</span> (<span id="dayCount">0</span> <span data-t="t_invword">فاتورة</span>)</div>
     <div class="big" id="daySum">0.00</div>
   </div>
+  <div class="two">
+    <div><label data-t="t_from">من</label><input id="invFrom" type="date" onchange="applyInvFilter()"></div>
+    <div><label data-t="t_to">إلى</label><input id="invTo" type="date" onchange="applyInvFilter()"></div>
+  </div>
+  <button class="btn-soft" style="width:auto;padding:7px 14px;border-radius:8px;border:0;cursor:pointer;margin:0 0 10px" data-t="t_today" onclick="setToday('invFrom','invTo');applyInvFilter()">اليوم</button>
   <div class="two">
     <button class="btn btn-soft" data-t="t_backup" onclick="exportBackup()">⬇️ نسخة احتياطية</button>
     <button class="btn btn-soft" data-t="t_excel" onclick="exportCSV()">📊 تصدير Excel</button>
@@ -2519,7 +2529,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='1.8 — 2026-12-28';
+const APP_VERSION='1.9 — 2026-12-28';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:''};
@@ -2582,12 +2592,17 @@ const def_items=[
 ];
 
 const T={
-  ar:{t_pos:'نقطة البيع',t_posDriver:'استلام طلب',t_driverorders:'طلبات السائق',t_inv:'الفواتير',t_set:'الإعدادات',t_cart:'السلة',t_custom:'+ صنف يدوي',t_empty:'السلة فاضية — اختر صنف من فوق',t_sub:'المجموع الفرعي',t_vat:'الضريبة',t_total:'الإجمالي',t_custName:'اسم العميل (اختياري)',t_phone:'جوال العميل (اختياري)',t_addr:'العنوان (اختياري)',t_pay:'طريقة الدفع',t_paid:'المبلغ المدفوع (اختياري)',t_change:'الباقي',t_saveprint:'💾 حفظ وطباعة الفاتورة',t_driversave:'📤 حفظ وإرسال للمحل',t_whatsapp:'🟢 إرسال الفاتورة واتساب',t_clear:'🗑️ إلغاء',t_refresh:'🔄 تحديث',t_daysales:'مبيعات اليوم',t_invword:'فاتورة',t_backup:'⬇️ نسخة احتياطية',t_excel:'📊 تصدير Excel',t_restore:'⬆️ استعادة نسخة احتياطية',t_allinv:'كل الفواتير',t_print:'🖨️ طباعة',t_printrecv:'🖨️ طباعة واستلام',t_noorders:'لا توجد طلبات سائق اليوم',t_setsync:'المزامنة والوضع',t_mode:'وضع الجهاز',t_modeShop:'محل',t_modeDriver:'سائق',t_sheeturl:'رابط المزامنة (Google Sheet)',t_testsync:'🔌 اختبار الاتصال',t_shopinfo:'بيانات المحل',t_name:'اسم المحل',t_addr2:'العنوان',t_vatno:'الرقم الضريبي (اختياري)',t_vatpct:'نسبة الضريبة %',t_printer:'عرض الطابعة',t_footer:'رسالة أسفل الفاتورة',t_savebtn:'حفظ البيانات',t_catitems:'الأقسام والأصناف والأسعار',t_cathint:'عدّل الأيقونة والاسم والأسعار. السعر صفر = الصنف لا يظهر في ذلك القسم.',t_pricesShop:'أسعار المحل',t_pricesDriver:'أسعار السائق',t_additem:'+ إضافة صنف',t_saveitems:'حفظ الأصناف',t_reset:'إعادة تعيين',t_resethint:'يمسح كل الفواتير والإعدادات. خذ نسخة احتياطية أولاً.',t_resetbtn:'مسح كل البيانات',t_shopcopy:'① نسخة المحل (الفاتورة)',t_custticket:'② وصل العميل',t_printboth:'🖨️ طباعة (فاتورة ثم وصل)',t_back:'✏️ رجوع / تعديل',t_item:'الصنف',t_icon:'أيقونة',t_received:'تم الاستلام',pay:['نقدي','شبكة / مدى','تحويل','آجل'],pr:['طابعة حرارية 80 مم','طابعة حرارية 58 مم','طابعة عادية A4'],vat:['بدون ضريبة','إضافة ضريبة'],saved:'تم الحفظ ✅',empty_alert:'السلة فاضية',needphone:'أدخل جوال العميل',syncok:'تم الإرسال للمحل ✅',syncfail:'تعذّر الإرسال — تأكد من الإنترنت ورابط المزامنة',nourl:'أدخل رابط المزامنة في الإعدادات أولاً',connok:'الاتصال ناجح ✅',driversub:'الطلبات المستلمة اليوم عبر السائق'},
-  en:{t_pos:'Point of Sale',t_posDriver:'New Pickup',t_driverorders:'Driver Orders',t_inv:'Invoices',t_set:'Settings',t_cart:'Cart',t_custom:'+ Custom',t_empty:'Cart is empty — pick an item above',t_sub:'Subtotal',t_vat:'VAT',t_total:'Total',t_custName:'Customer name (optional)',t_phone:'Customer phone (optional)',t_addr:'Address (optional)',t_pay:'Payment',t_paid:'Amount paid (optional)',t_change:'Change',t_saveprint:'💾 Save & Print',t_driversave:'📤 Save & send to shop',t_whatsapp:'🟢 Send invoice on WhatsApp',t_clear:'🗑️ Clear',t_refresh:'🔄 Refresh',t_daysales:"Today's sales",t_invword:'invoices',t_backup:'⬇️ Backup',t_excel:'📊 Export Excel',t_restore:'⬆️ Restore backup',t_allinv:'All invoices',t_print:'🖨️ Print',t_printrecv:'🖨️ Print & receive',t_noorders:'No driver orders today',t_setsync:'Sync & mode',t_mode:'Device mode',t_modeShop:'Shop',t_modeDriver:'Driver',t_sheeturl:'Sync URL (Google Sheet)',t_testsync:'🔌 Test connection',t_shopinfo:'Shop info',t_name:'Shop name',t_addr2:'Address',t_vatno:'VAT number (optional)',t_vatpct:'VAT %',t_printer:'Printer width',t_footer:'Receipt footer',t_savebtn:'Save',t_catitems:'Categories, items & prices',t_cathint:'Edit icon, name and prices. Price 0 = hidden in that category.',t_pricesShop:'Shop prices',t_pricesDriver:'Driver prices',t_additem:'+ Add item',t_saveitems:'Save items',t_reset:'Reset',t_resethint:'Erases all invoices and settings. Back up first.',t_resetbtn:'Erase all data',t_shopcopy:'① Shop copy (invoice)',t_custticket:'② Customer ticket',t_printboth:'🖨️ Print (invoice then ticket)',t_back:'✏️ Back / edit',t_item:'Item',t_icon:'Icon',t_received:'Received',pay:['Cash','Card / Mada','Transfer','Credit'],pr:['Thermal 80mm','Thermal 58mm','Regular A4'],vat:['No VAT','Add VAT'],saved:'Saved ✅',empty_alert:'Cart is empty',needphone:'Enter customer phone',syncok:'Sent to shop ✅',syncfail:'Send failed — check internet & sync URL',nourl:'Enter the sync URL in Settings first',connok:'Connected ✅',driversub:"Today's orders received via the driver"},
-  hi:{t_pos:'बिक्री',t_posDriver:'नया ऑर्डर',t_driverorders:'ड्राइवर ऑर्डर',t_inv:'बिल',t_set:'सेटिंग्स',t_cart:'कार्ट',t_custom:'+ अन्य',t_empty:'कार्ट खाली है — ऊपर से चुनें',t_sub:'उप-योग',t_vat:'कर',t_total:'कुल',t_custName:'ग्राहक का नाम (वैकल्पिक)',t_phone:'ग्राहक फ़ोन (वैकल्पिक)',t_addr:'पता (वैकल्पिक)',t_pay:'भुगतान',t_paid:'भुगतान राशि (वैकल्पिक)',t_change:'बाकी',t_saveprint:'💾 सेव और प्रिंट',t_driversave:'📤 सेव और दुकान भेजें',t_whatsapp:'🟢 WhatsApp पर भेजें',t_clear:'🗑️ रद्द करें',t_refresh:'🔄 रिफ्रेश',t_daysales:'आज की बिक्री',t_invword:'बिल',t_backup:'⬇️ बैकअप',t_excel:'📊 Excel निर्यात',t_restore:'⬆️ बैकअप पुनःस्थापित',t_allinv:'सभी बिल',t_print:'🖨️ प्रिंट',t_printrecv:'🖨️ प्रिंट व प्राप्त',t_noorders:'आज कोई ड्राइवर ऑर्डर नहीं',t_setsync:'सिंक व मोड',t_mode:'डिवाइस मोड',t_modeShop:'दुकान',t_modeDriver:'ड्राइवर',t_sheeturl:'सिंक URL (Google Sheet)',t_testsync:'🔌 कनेक्शन जांचें',t_shopinfo:'दुकान की जानकारी',t_name:'दुकान का नाम',t_addr2:'पता',t_vatno:'कर संख्या (वैकल्पिक)',t_vatpct:'कर %',t_printer:'प्रिंटर चौड़ाई',t_footer:'रसीद के नीचे संदेश',t_savebtn:'सेव करें',t_catitems:'श्रेणियाँ, वस्तुएँ व कीमतें',t_cathint:'आइकन, नाम व कीमत बदलें। कीमत 0 = उस श्रेणी में नहीं दिखेगा।',t_pricesShop:'दुकान कीमत',t_pricesDriver:'ड्राइवर कीमत',t_additem:'+ वस्तु जोड़ें',t_saveitems:'वस्तुएँ सेव करें',t_reset:'रीसेट',t_resethint:'सभी बिल व सेटिंग्स मिटाता है। पहले बैकअप लें।',t_resetbtn:'सारा डेटा मिटाएँ',t_shopcopy:'① दुकान कॉपी (बिल)',t_custticket:'② ग्राहक रसीद',t_printboth:'🖨️ प्रिंट (बिल फिर रसीद)',t_back:'✏️ वापस / बदलें',t_item:'वस्तु',t_icon:'आइकन',t_received:'प्राप्त',pay:['नकद','कार्ड / मदा','ट्रांसफर','उधार'],pr:['थर्मल 80मिमी','थर्मल 58मिमी','सामान्य A4'],vat:['बिना कर','कर जोड़ें'],saved:'सेव हो गया ✅',empty_alert:'कार्ट खाली है',needphone:'ग्राहक फ़ोन दर्ज करें',syncok:'दुकान भेजा ✅',syncfail:'भेजना विफल — इंटरनेट/URL जांचें',nourl:'पहले सेटिंग्स में सिंक URL डालें',connok:'कनेक्ट हो गया ✅',driversub:'आज ड्राइवर से प्राप्त ऑर्डर'}
+  ar:{t_pos:'نقطة البيع',t_posDriver:'استلام طلب',t_driverorders:'طلبات السائق',t_inv:'الفواتير',t_set:'الإعدادات',t_cart:'السلة',t_custom:'+ صنف يدوي',t_empty:'السلة فاضية — اختر صنف من فوق',t_sub:'المجموع الفرعي',t_vat:'الضريبة',t_total:'الإجمالي',t_custName:'اسم العميل (اختياري)',t_phone:'جوال العميل (اختياري)',t_addr:'العنوان (اختياري)',t_pay:'طريقة الدفع',t_paid:'المبلغ المدفوع (اختياري)',t_change:'الباقي',t_saveprint:'💾 حفظ وطباعة الفاتورة',t_driversave:'📤 حفظ وإرسال للمحل',t_whatsapp:'🟢 إرسال الفاتورة واتساب',t_clear:'🗑️ إلغاء',t_refresh:'🔄 تحديث',t_daysales:'الإجمالي',t_invword:'فاتورة',t_backup:'⬇️ نسخة احتياطية',t_excel:'📊 تصدير Excel',t_restore:'⬆️ استعادة نسخة احتياطية',t_allinv:'كل الفواتير',t_print:'🖨️ طباعة',t_printrecv:'🖨️ طباعة واستلام',t_noorders:'لا توجد طلبات سائق اليوم',t_setsync:'المزامنة والوضع',t_mode:'وضع الجهاز',t_modeShop:'محل',t_modeDriver:'سائق',t_sheeturl:'رابط المزامنة (Google Sheet)',t_testsync:'🔌 اختبار الاتصال',t_shopinfo:'بيانات المحل',t_name:'اسم المحل',t_addr2:'العنوان',t_vatno:'الرقم الضريبي (اختياري)',t_vatpct:'نسبة الضريبة %',t_printer:'عرض الطابعة',t_footer:'رسالة أسفل الفاتورة',t_savebtn:'حفظ البيانات',t_catitems:'الأقسام والأصناف والأسعار',t_cathint:'عدّل الأيقونة والاسم والأسعار. السعر صفر = الصنف لا يظهر في ذلك القسم.',t_pricesShop:'أسعار المحل',t_pricesDriver:'أسعار السائق',t_additem:'+ إضافة صنف',t_saveitems:'حفظ الأصناف',t_reset:'إعادة تعيين',t_resethint:'يمسح كل الفواتير والإعدادات. خذ نسخة احتياطية أولاً.',t_resetbtn:'مسح كل البيانات',t_shopcopy:'① نسخة المحل (الفاتورة)',t_custticket:'② وصل العميل',t_printboth:'🖨️ طباعة (فاتورة ثم وصل)',t_back:'✏️ رجوع / تعديل',t_item:'الصنف',t_icon:'أيقونة',t_received:'تم الاستلام',pay:['نقدي','شبكة / مدى','تحويل','آجل'],pr:['طابعة حرارية 80 مم','طابعة حرارية 58 مم','طابعة عادية A4'],vat:['بدون ضريبة','إضافة ضريبة'],saved:'تم الحفظ ✅',empty_alert:'السلة فاضية',needphone:'أدخل جوال العميل',syncok:'تم الإرسال للمحل ✅',syncfail:'تعذّر الإرسال — تأكد من الإنترنت ورابط المزامنة',nourl:'أدخل رابط المزامنة في الإعدادات أولاً',connok:'الاتصال ناجح ✅',driversub:'الطلبات المستلمة عبر السائق',t_from:'من',t_to:'إلى',t_today:'اليوم'},
+  en:{t_pos:'Point of Sale',t_posDriver:'New Pickup',t_driverorders:'Driver Orders',t_inv:'Invoices',t_set:'Settings',t_cart:'Cart',t_custom:'+ Custom',t_empty:'Cart is empty — pick an item above',t_sub:'Subtotal',t_vat:'VAT',t_total:'Total',t_custName:'Customer name (optional)',t_phone:'Customer phone (optional)',t_addr:'Address (optional)',t_pay:'Payment',t_paid:'Amount paid (optional)',t_change:'Change',t_saveprint:'💾 Save & Print',t_driversave:'📤 Save & send to shop',t_whatsapp:'🟢 Send invoice on WhatsApp',t_clear:'🗑️ Clear',t_refresh:'🔄 Refresh',t_daysales:'Total',t_invword:'invoices',t_backup:'⬇️ Backup',t_excel:'📊 Export Excel',t_restore:'⬆️ Restore backup',t_allinv:'All invoices',t_print:'🖨️ Print',t_printrecv:'🖨️ Print & receive',t_noorders:'No driver orders today',t_setsync:'Sync & mode',t_mode:'Device mode',t_modeShop:'Shop',t_modeDriver:'Driver',t_sheeturl:'Sync URL (Google Sheet)',t_testsync:'🔌 Test connection',t_shopinfo:'Shop info',t_name:'Shop name',t_addr2:'Address',t_vatno:'VAT number (optional)',t_vatpct:'VAT %',t_printer:'Printer width',t_footer:'Receipt footer',t_savebtn:'Save',t_catitems:'Categories, items & prices',t_cathint:'Edit icon, name and prices. Price 0 = hidden in that category.',t_pricesShop:'Shop prices',t_pricesDriver:'Driver prices',t_additem:'+ Add item',t_saveitems:'Save items',t_reset:'Reset',t_resethint:'Erases all invoices and settings. Back up first.',t_resetbtn:'Erase all data',t_shopcopy:'① Shop copy (invoice)',t_custticket:'② Customer ticket',t_printboth:'🖨️ Print (invoice then ticket)',t_back:'✏️ Back / edit',t_item:'Item',t_icon:'Icon',t_received:'Received',pay:['Cash','Card / Mada','Transfer','Credit'],pr:['Thermal 80mm','Thermal 58mm','Regular A4'],vat:['No VAT','Add VAT'],saved:'Saved ✅',empty_alert:'Cart is empty',needphone:'Enter customer phone',syncok:'Sent to shop ✅',syncfail:'Send failed — check internet & sync URL',nourl:'Enter the sync URL in Settings first',connok:'Connected ✅',driversub:'Orders received via the driver',t_from:'From',t_to:'To',t_today:'Today'},
+  hi:{t_pos:'बिक्री',t_posDriver:'नया ऑर्डर',t_driverorders:'ड्राइवर ऑर्डर',t_inv:'बिल',t_set:'सेटिंग्स',t_cart:'कार्ट',t_custom:'+ अन्य',t_empty:'कार्ट खाली है — ऊपर से चुनें',t_sub:'उप-योग',t_vat:'कर',t_total:'कुल',t_custName:'ग्राहक का नाम (वैकल्पिक)',t_phone:'ग्राहक फ़ोन (वैकल्पिक)',t_addr:'पता (वैकल्पिक)',t_pay:'भुगतान',t_paid:'भुगतान राशि (वैकल्पिक)',t_change:'बाकी',t_saveprint:'💾 सेव और प्रिंट',t_driversave:'📤 सेव और दुकान भेजें',t_whatsapp:'🟢 WhatsApp पर भेजें',t_clear:'🗑️ रद्द करें',t_refresh:'🔄 रिफ्रेश',t_daysales:'कुल',t_invword:'बिल',t_backup:'⬇️ बैकअप',t_excel:'📊 Excel निर्यात',t_restore:'⬆️ बैकअप पुनःस्थापित',t_allinv:'सभी बिल',t_print:'🖨️ प्रिंट',t_printrecv:'🖨️ प्रिंट व प्राप्त',t_noorders:'आज कोई ड्राइवर ऑर्डर नहीं',t_setsync:'सिंक व मोड',t_mode:'डिवाइस मोड',t_modeShop:'दुकान',t_modeDriver:'ड्राइवर',t_sheeturl:'सिंक URL (Google Sheet)',t_testsync:'🔌 कनेक्शन जांचें',t_shopinfo:'दुकान की जानकारी',t_name:'दुकान का नाम',t_addr2:'पता',t_vatno:'कर संख्या (वैकल्पिक)',t_vatpct:'कर %',t_printer:'प्रिंटर चौड़ाई',t_footer:'रसीद के नीचे संदेश',t_savebtn:'सेव करें',t_catitems:'श्रेणियाँ, वस्तुएँ व कीमतें',t_cathint:'आइकन, नाम व कीमत बदलें। कीमत 0 = उस श्रेणी में नहीं दिखेगा।',t_pricesShop:'दुकान कीमत',t_pricesDriver:'ड्राइवर कीमत',t_additem:'+ वस्तु जोड़ें',t_saveitems:'वस्तुएँ सेव करें',t_reset:'रीसेट',t_resethint:'सभी बिल व सेटिंग्स मिटाता है। पहले बैकअप लें।',t_resetbtn:'सारा डेटा मिटाएँ',t_shopcopy:'① दुकान कॉपी (बिल)',t_custticket:'② ग्राहक रसीद',t_printboth:'🖨️ प्रिंट (बिल फिर रसीद)',t_back:'✏️ वापस / बदलें',t_item:'वस्तु',t_icon:'आइकन',t_received:'प्राप्त',pay:['नकद','कार्ड / मदा','ट्रांसफर','उधार'],pr:['थर्मल 80मिमी','थर्मल 58मिमी','सामान्य A4'],vat:['बिना कर','कर जोड़ें'],saved:'सेव हो गया ✅',empty_alert:'कार्ट खाली है',needphone:'ग्राहक फ़ोन दर्ज करें',syncok:'दुकान भेजा ✅',syncfail:'भेजना विफल — इंटरनेट/URL जांचें',nourl:'पहले सेटिंग्स में सिंक URL डालें',connok:'कनेक्ट हो गया ✅',driversub:'ड्राइवर से प्राप्त ऑर्डर',t_from:'से',t_to:'तक',t_today:'आज'}
 };
 
-let shop={},cats=[],items=[],cart=[],invoices=[],activeCat=0,currentInv=null,lang='ar',mode='shop',editPrices='p',driverTimer=null,histList=[];
+let shop={},cats=[],items=[],cart=[],invoices=[],activeCat=0,currentInv=null,lang='ar',mode='shop',editPrices='p',driverTimer=null,histList=[],allHist=[],allOrders=[];
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function setToday(f,t){var ef=document.getElementById(f),et=document.getElementById(t);if(ef)ef.value=todayStr();if(et)et.value=todayStr();}
+function setDefaultRange(f,t){var ef=document.getElementById(f),et=document.getElementById(t);if(ef&&!ef.value)ef.value=todayStr();if(et&&!et.value)et.value=todayStr();}
+function rangeMs(f,t){var fv=(document.getElementById(f)||{}).value,tv=(document.getElementById(t)||{}).value;return [fv?new Date(fv+'T00:00:00').getTime():0, tv?new Date(tv+'T23:59:59').getTime():Infinity];}
+function inRange(ts,r){ts=Number(ts)||0;return ts>=r[0]&&ts<=r[1];}
 function tr(k){return (T[lang]&&T[lang][k])||T.ar[k]||k;}
 function money(n){return (Math.round(n*100)/100).toFixed(2);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -2896,15 +2911,23 @@ function closePreview(){document.getElementById('previewModal').style.display='n
 
 /* ---------- driver orders at shop ---------- */
 function renderDriverOrders(){
+  setDefaultRange('ordFrom','ordTo');
   const l=document.getElementById('ordList');
   document.getElementById('driverSub').textContent=tr('driversub');
   if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
-  syncList(dkeyNow()).then(d=>{
+  syncList('all').then(d=>{
     if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
-    const orders=(d.orders||[]).filter(o=>o.src==='driver');
-    if(!orders.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_noorders')+'</p>';return;}
-    l.innerHTML='';
-    orders.reverse().forEach(o=>{
+    allOrders=(d.orders||[]).filter(o=>o.src==='driver');
+    applyOrdFilter();
+  }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
+}
+function applyOrdFilter(){
+  const l=document.getElementById('ordList');
+  const r=rangeMs('ordFrom','ordTo');
+  const orders=allOrders.filter(o=>inRange(o.ts,r)).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+  if(!orders.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_noorders')+'</p>';return;}
+  l.innerHTML='';
+  orders.forEach(o=>{
       let its=[];try{its=JSON.parse(o.items);}catch(e){its=[];}
       const done=o.printed==='1'||o.printed===1;
       const summary=its.map(x=>x.ar+' ×'+x.q).join('، ');
@@ -2919,8 +2942,7 @@ function renderDriverOrders(){
           <button class="btn-soft" style="border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:700" onclick='printDriverOrder(${JSON.stringify(JSON.stringify(o))})'>${tr('t_printrecv')}</button>
         </div>`;
       l.appendChild(div);
-    });
-  }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
+  });
 }
 function printDriverOrder(ojson){
   const o=JSON.parse(ojson);let its=[];try{its=JSON.parse(o.items);}catch(e){its=[];}
@@ -2932,19 +2954,25 @@ function printDriverOrder(ojson){
 
 /* ---------- history ---------- */
 function renderHistory(){
-  paintHistory(invoices,false);                 // محلي فوراً
-  if(shop.sheetUrl){                            // ثم من السحابة (كل الأجهزة)
+  setDefaultRange('invFrom','invTo');
+  allHist=invoices.slice();
+  applyInvFilter();
+  if(shop.sheetUrl){
     syncList('all').then(function(d){
-      if(d&&d.ok&&d.orders){var list=d.orders.map(cloudToInv).sort(function(a,b){return b.ts-a.ts;});paintHistory(list,true);}
+      if(d&&d.ok&&d.orders){allHist=d.orders.map(cloudToInv);applyInvFilter();}
     }).catch(function(){});
   }
 }
-function paintHistory(list,isCloud){
+function applyInvFilter(){
+  var r=rangeMs('invFrom','invTo');
+  var list=allHist.filter(function(o){return inRange(o.ts,r);}).sort(function(a,b){return (Number(b.ts)||0)-(Number(a.ts)||0);});
+  paintHistory(list);
+}
+function paintHistory(list){
   histList=list;
-  const today=new Date().toDateString();let dSum=0,dCount=0;
-  list.forEach(function(inv){var t=inv.ts?new Date(inv.ts):null;if(t&&t.toDateString()===today){dSum+=inv.total;dCount++;}});
-  document.getElementById('daySum').textContent=money(dSum)+' ر.س';
-  document.getElementById('dayCount').textContent=dCount;
+  var sum=0;list.forEach(function(inv){sum+=Number(inv.total)||0;});
+  document.getElementById('daySum').textContent=money(sum)+' ر.س';
+  document.getElementById('dayCount').textContent=list.length;
   const l=document.getElementById('invList');
   if(!list.length){l.innerHTML='<p style="color:var(--muted);text-align:center">—</p>';return;}
   l.innerHTML='';
