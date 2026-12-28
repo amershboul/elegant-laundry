@@ -2519,7 +2519,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='1.6 — 2026-12-28';
+const APP_VERSION='1.7 — 2026-12-28';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:''};
@@ -2598,6 +2598,11 @@ function priceOf(it){return Number((mode==='driver'?it.pd:it.p)[activeCat])||0;}
 
 function load(){
   shop=Object.assign({},def_shop,JSON.parse(localStorage.getItem(LS.shop))||{});
+  // يقرأ الإعداد من رابط التشغيل (?mode=shop|driver & u=<رابط المزامنة>) فيبقى محفوظاً حتى لو مُسح التخزين
+  try{var q=new URLSearchParams(location.search);
+    var mp=q.get('mode');if(mp==='driver'||mp==='shop')shop.mode=mp;
+    var up=q.get('u');if(up)shop.sheetUrl=up;
+  }catch(e){}
   invoices=JSON.parse(localStorage.getItem(LS.inv))||[];
   lang=localStorage.getItem(LS.lang)||'ar';
   mode=shop.mode||'shop';
