@@ -2519,7 +2519,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='1.5 — 2026-12-28';
+const APP_VERSION='1.6 — 2026-12-28';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:''};
@@ -2858,7 +2858,7 @@ function buildInvoice(inv){
     <div class="r-row"><span>المجموع</span><span>${money(inv.sub)}</span></div>${vatBlock}
     <div class="r-row r-total"><span>الإجمالي</span><span>${money(inv.total)} ر.س</span></div>${paidBlock}
     <div class="r-line"></div><div class="r-foot">${esc(shop.footer||'')}</div>
-    ${qr?`<div style="text-align:center;padding:14px 0 16px"><img src="${qr}" style="width:120px;height:120px"></div>`:''}`;
+    ${qr?`<div style="text-align:center;padding:22px 0 24px"><img src="${qr}" style="width:120px;height:120px"></div>`:''}`;
 }
 function buildTicket(inv){
   const rows=rowsHTML(inv);
