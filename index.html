@@ -219,7 +219,7 @@
 
 <script>
 "use strict";
-const APP_VERSION='1.1 — 2026-12-27';
+const APP_VERSION='1.2 — 2026-12-28';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:''};
@@ -462,7 +462,7 @@ function calcChange(){
 function buildOrderObj(no,src){
   const t=calcTotals();const now=new Date();const payIdx=document.getElementById('payMethod').selectedIndex;
   return {no:no,ts:now.getTime(),dkey:dkeyNow(),
-    date:now.toLocaleDateString('ar-SA'),time:now.toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'}),
+    date:now.toLocaleDateString('en-GB'),time:now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}),
     items:cart.map(c=>({ar:c.name.ar+' ('+c.cat.ar+')',p:c.p,q:c.q})),
     sub:t.sub,vat:t.vat,total:t.total,vatPct:t.pct,vatOn:t.vatOn,
     cust:document.getElementById('custName').value.trim(),
