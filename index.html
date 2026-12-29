@@ -2543,7 +2543,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='3.6 — 2026-12-29';
+const APP_VERSION='3.7 — 2026-12-29';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -3102,7 +3102,7 @@ function renderHistory(){
 }
 function applyInvFilter(){
   var r=rangeMs('invFrom','invTo');
-  var list=allHist.filter(function(o){return inRange(o.ts,r);}).sort(function(a,b){return (Number(b.ts)||0)-(Number(a.ts)||0);});
+  var list=allHist.filter(function(o){return (!o.src||o.src==='shop')&&inRange(o.ts,r);}).sort(function(a,b){return (Number(b.ts)||0)-(Number(a.ts)||0);});
   paintHistory(list);
 }
 function paintHistory(list){
