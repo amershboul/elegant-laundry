@@ -93,8 +93,11 @@
 
 <div class="tabs noprint">
   <button class="tab on" id="tabPosBtn" onclick="showTab('pos',this)">نقطة البيع</button>
-  <button class="tab" id="tabDriver" data-t="t_driverorders" onclick="showTab('driver',this)">طلبات السائق</button>
   <button class="tab" id="tabRoute" data-t="t_route" style="display:none" onclick="showTab('route',this)">المسار</button>
+  <button class="tab" id="tabLaundry" data-t="t_laundrytab" style="display:none" onclick="showTab('laundry',this)">في المغسلة</button>
+  <button class="tab" id="tabDriver" data-t="t_driverorders" onclick="showTab('driver',this)">طلبات السائق</button>
+  <button class="tab" id="tabCleaning" data-t="t_cleaningtab" onclick="showTab('cleaning',this)">تحت الغسيل</button>
+  <button class="tab" id="tabDeliv" data-t="t_delivtab" onclick="showTab('deliv',this)">طلبات التوصيل</button>
   <button class="tab" id="tabInv" data-t="t_inv" onclick="showTab('hist',this)">الفواتير</button>
   <button class="tab" id="tabSet" data-t="t_set" onclick="showTab('set',this)">الإعدادات</button>
 </div>
@@ -152,6 +155,42 @@
   </div>
   <p class="hint" data-t="t_routehint">طلبات الاستلام من العملاء، مرتبة من الأقرب للمغسلة.</p>
   <div id="routeList" style="margin-top:8px"></div>
+</div>
+
+<!-- IN LAUNDRY (driver, read-only) -->
+<div class="wrap page" id="laundry">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong data-t="t_laundrytab">في المغسلة</strong>
+    <button class="btn-soft" style="width:auto;padding:8px 14px;border-radius:8px;border:0;cursor:pointer" data-t="t_refresh" onclick="renderLaundry()">🔄 تحديث</button>
+  </div>
+  <p class="hint" data-t="t_laundryhint">الطلبات اللي استلمتها وتحت الغسيل الحين.</p>
+  <div id="laundryList" style="margin-top:8px"></div>
+</div>
+
+<!-- CLEANING (shop) -->
+<div class="wrap page" id="cleaning">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong data-t="t_cleaningtab">تحت الغسيل</strong>
+    <button class="btn-soft" style="width:auto;padding:8px 14px;border-radius:8px;border:0;cursor:pointer" data-t="t_refresh" onclick="renderCleaning()">🔄 تحديث</button>
+  </div>
+  <p class="hint" data-t="t_cleaninghint">الطلبات تحت الغسيل — أنجزها بسرعة. اضغط «جاهز» لما تخلص.</p>
+  <input id="clnSearch" type="text" inputmode="search" oninput="renderCleaning(true)" placeholder="🔍 بحث برقم الطلب أو الاسم" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);margin:4px 0 8px;box-sizing:border-box">
+  <div id="cleaningList" style="margin-top:8px"></div>
+</div>
+
+<!-- DELIVERY ORDERS (shop, whatsapp history) -->
+<div class="wrap page" id="deliv">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong data-t="t_delivtab">طلبات التوصيل</strong>
+    <button class="btn-soft" style="width:auto;padding:8px 14px;border-radius:8px;border:0;cursor:pointer" data-t="t_refresh" onclick="renderDeliv()">🔄 تحديث</button>
+  </div>
+  <p class="hint" data-t="t_delivhint">كل طلبات واتساب (استلام/غسيل/جاهز/تم التوصيل).</p>
+  <div class="two">
+    <div><label data-t="t_from">من</label><input id="delFrom" type="date" onchange="renderDeliv(true)"></div>
+    <div><label data-t="t_to">إلى</label><input id="delTo" type="date" onchange="renderDeliv(true)"></div>
+  </div>
+  <button class="btn-soft" style="width:auto;padding:7px 14px;border-radius:8px;border:0;cursor:pointer;margin:6px 0" data-t="t_today" onclick="setToday('delFrom','delTo');renderDeliv(true)">اليوم</button>
+  <div id="delivList" style="margin-top:8px"></div>
 </div>
 
 <!-- HISTORY -->
@@ -2543,7 +2582,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='3.8 — 2026-12-29';
+const APP_VERSION='3.9 — 2026-12-29';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -2606,12 +2645,12 @@ const def_items=[
 ];
 
 const T={
-  ar:{t_pos:'نقطة البيع',t_posDriver:'استلام طلب',t_driverorders:'طلبات السائق',t_inv:'الفواتير',t_set:'الإعدادات',t_cart:'السلة',t_custom:'+ صنف يدوي',t_empty:'السلة فاضية — اختر صنف من فوق',t_sub:'المجموع الفرعي',t_vat:'الضريبة',t_total:'الإجمالي',t_custName:'اسم العميل (اختياري)',t_phone:'جوال العميل (اختياري)',t_addr:'العنوان (اختياري)',t_pay:'طريقة الدفع',t_paid:'المبلغ المدفوع (اختياري)',t_change:'الباقي',t_saveprint:'💾 حفظ وطباعة الفاتورة',t_driversave:'📤 حفظ وإرسال للمحل',t_whatsapp:'🟢 إرسال الفاتورة واتساب',t_clear:'🗑️ إلغاء',t_refresh:'🔄 تحديث',t_daysales:'الإجمالي',t_invword:'فاتورة',t_backup:'⬇️ نسخة احتياطية',t_excel:'📊 تصدير Excel',t_restore:'⬆️ استعادة نسخة احتياطية',t_allinv:'كل الفواتير',t_print:'🖨️ طباعة',t_printrecv:'🖨️ طباعة واستلام',t_noorders:'لا توجد طلبات سائق اليوم',t_setsync:'المزامنة والوضع',t_mode:'وضع الجهاز',t_modeShop:'محل',t_modeDriver:'سائق',t_sheeturl:'رابط المزامنة (Google Sheet)',t_testsync:'🔌 اختبار الاتصال',t_shopinfo:'بيانات المحل',t_name:'اسم المحل',t_addr2:'العنوان',t_vatno:'الرقم الضريبي (اختياري)',t_vatpct:'نسبة الضريبة %',t_printer:'عرض الطابعة',t_footer:'رسالة أسفل الفاتورة',t_savebtn:'حفظ البيانات',t_catitems:'الأقسام والأصناف والأسعار',t_cathint:'عدّل الأيقونة والاسم والأسعار. السعر صفر = الصنف لا يظهر في ذلك القسم.',t_pricesShop:'أسعار المحل',t_pricesDriver:'أسعار السائق',t_additem:'+ إضافة صنف',t_saveitems:'حفظ الأصناف',t_reset:'إعادة تعيين',t_resethint:'يمسح كل الفواتير والإعدادات. خذ نسخة احتياطية أولاً.',t_resetbtn:'مسح كل البيانات',t_shopcopy:'① نسخة المحل (الفاتورة)',t_custticket:'② وصل العميل',t_printboth:'🖨️ طباعة (فاتورة ثم وصل)',t_back:'✏️ رجوع / تعديل',t_item:'الصنف',t_icon:'أيقونة',t_received:'تم الاستلام',pay:['نقدي','شبكة / مدى','تحويل','آجل'],pr:['طابعة حرارية 80 مم','طابعة حرارية 58 مم','طابعة عادية A4'],vat:['بدون ضريبة','إضافة ضريبة'],saved:'تم الحفظ ✅',empty_alert:'السلة فاضية',needphone:'أدخل جوال العميل',syncok:'تم الإرسال للمحل ✅',syncfail:'تعذّر الإرسال — تأكد من الإنترنت ورابط المزامنة',nourl:'أدخل رابط المزامنة في الإعدادات أولاً',connok:'الاتصال ناجح ✅',driversub:'الطلبات المستلمة عبر السائق',t_from:'من',t_to:'إلى',t_today:'اليوم',t_route:'المسار',t_routehint:'توصيل واستلام اليوم مرتبة من الأقرب، والطلبات القادمة بالأسفل.',t_navigate:'اذهب',t_pickeddone:'تم الاستلام',t_noroute:'لا توجد طلبات استلام',t_setloc:'موقع المغسلة (للمسار)',t_usemyloc:'📍 استخدم موقعي الحالي',t_onway:'على الطريق',t_deliveries:'🚚 توصيل اليوم',t_pickups:'🧺 استلام اليوم',t_upcoming:'🗓️ القادمة',t_delivered:'تم التوصيل',t_ready:'📅 جاهز للتوصيل',t_outdeliv:'🚚 خرج للتوصيل اليوم',t_prepare:'🧺 للتحضير',t_nothingtoday:'لا يوجد طلبات لليوم',t_billcollect:'🧾 احسب وحصّل',t_collect:'🧾 حفظ وتحصيل',t_billing:'تحصيل الطلب',t_todayrun:'🚚 مشوار اليوم (بالأقرب)',t_toprint:'🖨️ للطباعة والعدّ',t_cleaning:'🧼 غسيل جاري',t_print:'🖨️ طباعة',t_tapstart:'اضغط الطلب للبدء',t_pickup:'استلام',t_delivery:'توصيل',t_back2list:'رجوع للقائمة',t_startcollect:'🧾 ابدأ الاستلام',t_moveend:'لآخر القائمة',t_movetom:'أجّل لبكرة',t_custnotified:'تم إشعار العميل ✅',t_movedend:'تم تأجيله لآخر القائمة',t_movedtom:'تم تأجيله لبكرة'},
-  en:{t_pos:'Point of Sale',t_posDriver:'New Pickup',t_driverorders:'Driver Orders',t_inv:'Invoices',t_set:'Settings',t_cart:'Cart',t_custom:'+ Custom',t_empty:'Cart is empty — pick an item above',t_sub:'Subtotal',t_vat:'VAT',t_total:'Total',t_custName:'Customer name (optional)',t_phone:'Customer phone (optional)',t_addr:'Address (optional)',t_pay:'Payment',t_paid:'Amount paid (optional)',t_change:'Change',t_saveprint:'💾 Save & Print',t_driversave:'📤 Save & send to shop',t_whatsapp:'🟢 Send invoice on WhatsApp',t_clear:'🗑️ Clear',t_refresh:'🔄 Refresh',t_daysales:'Total',t_invword:'invoices',t_backup:'⬇️ Backup',t_excel:'📊 Export Excel',t_restore:'⬆️ Restore backup',t_allinv:'All invoices',t_print:'🖨️ Print',t_printrecv:'🖨️ Print & receive',t_noorders:'No driver orders today',t_setsync:'Sync & mode',t_mode:'Device mode',t_modeShop:'Shop',t_modeDriver:'Driver',t_sheeturl:'Sync URL (Google Sheet)',t_testsync:'🔌 Test connection',t_shopinfo:'Shop info',t_name:'Shop name',t_addr2:'Address',t_vatno:'VAT number (optional)',t_vatpct:'VAT %',t_printer:'Printer width',t_footer:'Receipt footer',t_savebtn:'Save',t_catitems:'Categories, items & prices',t_cathint:'Edit icon, name and prices. Price 0 = hidden in that category.',t_pricesShop:'Shop prices',t_pricesDriver:'Driver prices',t_additem:'+ Add item',t_saveitems:'Save items',t_reset:'Reset',t_resethint:'Erases all invoices and settings. Back up first.',t_resetbtn:'Erase all data',t_shopcopy:'① Shop copy (invoice)',t_custticket:'② Customer ticket',t_printboth:'🖨️ Print (invoice then ticket)',t_back:'✏️ Back / edit',t_item:'Item',t_icon:'Icon',t_received:'Received',pay:['Cash','Card / Mada','Transfer','Credit'],pr:['Thermal 80mm','Thermal 58mm','Regular A4'],vat:['No VAT','Add VAT'],saved:'Saved ✅',empty_alert:'Cart is empty',needphone:'Enter customer phone',syncok:'Sent to shop ✅',syncfail:'Send failed — check internet & sync URL',nourl:'Enter the sync URL in Settings first',connok:'Connected ✅',driversub:'Orders received via the driver',t_from:'From',t_to:'To',t_today:'Today',t_route:'Route',t_routehint:"Today's deliveries & pickups, nearest-first. Upcoming below.",t_navigate:'Navigate',t_pickeddone:'Picked up',t_noroute:'No pickup requests',t_setloc:'Laundry location (for route)',t_usemyloc:'📍 Use my current location',t_onway:'On the way',t_deliveries:'🚚 Today — Deliveries',t_pickups:'🧺 Today — Pickups',t_upcoming:'🗓️ Upcoming',t_delivered:'Delivered',t_ready:'📅 Ready',t_outdeliv:'🚚 Out for delivery today',t_prepare:'🧺 To prepare',t_nothingtoday:'Nothing scheduled for today',t_billcollect:'🧾 Bill & collect',t_collect:'🧾 Save & collect',t_billing:'Billing order',t_todayrun:'🚚 Today\'s run (nearest-first)',t_toprint:'🖨️ To print & count',t_cleaning:'🧼 Cleaning in progress',t_print:'🖨️ Print',t_tapstart:'Tap to start',t_pickup:'Pickup',t_delivery:'Delivery',t_back2list:'Back to list',t_startcollect:'🧾 Start collecting',t_moveend:'Move to end',t_movetom:'Move to tomorrow',t_custnotified:'Customer notified ✅',t_movedend:'Moved to end of list',t_movedtom:'Moved to tomorrow'},
-  hi:{t_pos:'बिक्री',t_posDriver:'नया ऑर्डर',t_driverorders:'ड्राइवर ऑर्डर',t_inv:'बिल',t_set:'सेटिंग्स',t_cart:'कार्ट',t_custom:'+ अन्य',t_empty:'कार्ट खाली है — ऊपर से चुनें',t_sub:'उप-योग',t_vat:'कर',t_total:'कुल',t_custName:'ग्राहक का नाम (वैकल्पिक)',t_phone:'ग्राहक फ़ोन (वैकल्पिक)',t_addr:'पता (वैकल्पिक)',t_pay:'भुगतान',t_paid:'भुगतान राशि (वैकल्पिक)',t_change:'बाकी',t_saveprint:'💾 सेव और प्रिंट',t_driversave:'📤 सेव और दुकान भेजें',t_whatsapp:'🟢 WhatsApp पर भेजें',t_clear:'🗑️ रद्द करें',t_refresh:'🔄 रिफ्रेश',t_daysales:'कुल',t_invword:'बिल',t_backup:'⬇️ बैकअप',t_excel:'📊 Excel निर्यात',t_restore:'⬆️ बैकअप पुनःस्थापित',t_allinv:'सभी बिल',t_print:'🖨️ प्रिंट',t_printrecv:'🖨️ प्रिंट व प्राप्त',t_noorders:'आज कोई ड्राइवर ऑर्डर नहीं',t_setsync:'सिंक व मोड',t_mode:'डिवाइस मोड',t_modeShop:'दुकान',t_modeDriver:'ड्राइवर',t_sheeturl:'सिंक URL (Google Sheet)',t_testsync:'🔌 कनेक्शन जांचें',t_shopinfo:'दुकान की जानकारी',t_name:'दुकान का नाम',t_addr2:'पता',t_vatno:'कर संख्या (वैकल्पिक)',t_vatpct:'कर %',t_printer:'प्रिंटर चौड़ाई',t_footer:'रसीद के नीचे संदेश',t_savebtn:'सेव करें',t_catitems:'श्रेणियाँ, वस्तुएँ व कीमतें',t_cathint:'आइकन, नाम व कीमत बदलें। कीमत 0 = उस श्रेणी में नहीं दिखेगा।',t_pricesShop:'दुकान कीमत',t_pricesDriver:'ड्राइवर कीमत',t_additem:'+ वस्तु जोड़ें',t_saveitems:'वस्तुएँ सेव करें',t_reset:'रीसेट',t_resethint:'सभी बिल व सेटिंग्स मिटाता है। पहले बैकअप लें।',t_resetbtn:'सारा डेटा मिटाएँ',t_shopcopy:'① दुकान कॉपी (बिल)',t_custticket:'② ग्राहक रसीद',t_printboth:'🖨️ प्रिंट (बिल फिर रसीद)',t_back:'✏️ वापस / बदलें',t_item:'वस्तु',t_icon:'आइकन',t_received:'प्राप्त',pay:['नकद','कार्ड / मदा','ट्रांसफर','उधार'],pr:['थर्मल 80मिमी','थर्मल 58मिमी','सामान्य A4'],vat:['बिना कर','कर जोड़ें'],saved:'सेव हो गया ✅',empty_alert:'कार्ट खाली है',needphone:'ग्राहक फ़ोन दर्ज करें',syncok:'दुकान भेजा ✅',syncfail:'भेजना विफल — इंटरनेट/URL जांचें',nourl:'पहले सेटिंग्स में सिंक URL डालें',connok:'कनेक्ट हो गया ✅',driversub:'ड्राइवर से प्राप्त ऑर्डर',t_from:'से',t_to:'तक',t_today:'आज',t_route:'रूट',t_routehint:'आज की डिलीवरी व पिकअप, निकटतम पहले। आगामी नीचे।',t_navigate:'नेविगेट',t_pickeddone:'उठा लिया',t_noroute:'कोई पिकअप अनुरोध नहीं',t_setloc:'दुकान स्थान (रूट के लिए)',t_usemyloc:'📍 मेरा स्थान',t_onway:'रास्ते में',t_deliveries:'🚚 आज डिलीवरी',t_pickups:'🧺 आज पिकअप',t_upcoming:'🗓️ आगामी',t_delivered:'डिलीवर',t_ready:'📅 तैयार',t_outdeliv:'🚚 आज डिलीवरी हेतु',t_prepare:'🧺 तैयारी हेतु',t_nothingtoday:'आज कोई ऑर्डर नहीं',t_billcollect:'🧾 बिल व वसूली',t_collect:'🧾 सेव व वसूली',t_billing:'बिलिंग',t_todayrun:'🚚 आज का रूट (निकटतम)',t_toprint:'🖨️ प्रिंट व गिनती',t_cleaning:'🧼 धुलाई जारी',t_print:'🖨️ प्रिंट',t_tapstart:'शुरू करने हेतु टैप करें',t_pickup:'पिकअप',t_delivery:'डिलीवरी',t_back2list:'सूची पर वापस',t_startcollect:'🧾 कलेक्ट शुरू',t_moveend:'अंत में',t_movetom:'कल पर',t_custnotified:'ग्राहक सूचित ✅',t_movedend:'अंत में',t_movedtom:'कल पर'}
+  ar:{t_pos:'نقطة البيع',t_posDriver:'استلام طلب',t_driverorders:'طلبات السائق',t_inv:'الفواتير',t_set:'الإعدادات',t_cart:'السلة',t_custom:'+ صنف يدوي',t_empty:'السلة فاضية — اختر صنف من فوق',t_sub:'المجموع الفرعي',t_vat:'الضريبة',t_total:'الإجمالي',t_custName:'اسم العميل (اختياري)',t_phone:'جوال العميل (اختياري)',t_addr:'العنوان (اختياري)',t_pay:'طريقة الدفع',t_paid:'المبلغ المدفوع (اختياري)',t_change:'الباقي',t_saveprint:'💾 حفظ وطباعة الفاتورة',t_driversave:'📤 حفظ وإرسال للمحل',t_whatsapp:'🟢 إرسال الفاتورة واتساب',t_clear:'🗑️ إلغاء',t_refresh:'🔄 تحديث',t_daysales:'الإجمالي',t_invword:'فاتورة',t_backup:'⬇️ نسخة احتياطية',t_excel:'📊 تصدير Excel',t_restore:'⬆️ استعادة نسخة احتياطية',t_allinv:'كل الفواتير',t_print:'🖨️ طباعة',t_printrecv:'🖨️ طباعة واستلام',t_noorders:'لا توجد طلبات سائق اليوم',t_setsync:'المزامنة والوضع',t_mode:'وضع الجهاز',t_modeShop:'محل',t_modeDriver:'سائق',t_sheeturl:'رابط المزامنة (Google Sheet)',t_testsync:'🔌 اختبار الاتصال',t_shopinfo:'بيانات المحل',t_name:'اسم المحل',t_addr2:'العنوان',t_vatno:'الرقم الضريبي (اختياري)',t_vatpct:'نسبة الضريبة %',t_printer:'عرض الطابعة',t_footer:'رسالة أسفل الفاتورة',t_savebtn:'حفظ البيانات',t_catitems:'الأقسام والأصناف والأسعار',t_cathint:'عدّل الأيقونة والاسم والأسعار. السعر صفر = الصنف لا يظهر في ذلك القسم.',t_pricesShop:'أسعار المحل',t_pricesDriver:'أسعار السائق',t_additem:'+ إضافة صنف',t_saveitems:'حفظ الأصناف',t_reset:'إعادة تعيين',t_resethint:'يمسح كل الفواتير والإعدادات. خذ نسخة احتياطية أولاً.',t_resetbtn:'مسح كل البيانات',t_shopcopy:'① نسخة المحل (الفاتورة)',t_custticket:'② وصل العميل',t_printboth:'🖨️ طباعة (فاتورة ثم وصل)',t_back:'✏️ رجوع / تعديل',t_item:'الصنف',t_icon:'أيقونة',t_received:'تم الاستلام',pay:['نقدي','شبكة / مدى','تحويل','آجل'],pr:['طابعة حرارية 80 مم','طابعة حرارية 58 مم','طابعة عادية A4'],vat:['بدون ضريبة','إضافة ضريبة'],saved:'تم الحفظ ✅',empty_alert:'السلة فاضية',needphone:'أدخل جوال العميل',syncok:'تم الإرسال للمحل ✅',syncfail:'تعذّر الإرسال — تأكد من الإنترنت ورابط المزامنة',nourl:'أدخل رابط المزامنة في الإعدادات أولاً',connok:'الاتصال ناجح ✅',driversub:'الطلبات المستلمة عبر السائق',t_from:'من',t_to:'إلى',t_today:'اليوم',t_route:'المسار',t_routehint:'توصيل واستلام اليوم مرتبة من الأقرب، والطلبات القادمة بالأسفل.',t_navigate:'اذهب',t_pickeddone:'تم الاستلام',t_noroute:'لا توجد طلبات استلام',t_setloc:'موقع المغسلة (للمسار)',t_usemyloc:'📍 استخدم موقعي الحالي',t_onway:'على الطريق',t_deliveries:'🚚 توصيل اليوم',t_pickups:'🧺 استلام اليوم',t_upcoming:'🗓️ القادمة',t_delivered:'تم التوصيل',t_ready:'📅 جاهز للتوصيل',t_outdeliv:'🚚 خرج للتوصيل اليوم',t_prepare:'🧺 للتحضير',t_nothingtoday:'لا يوجد طلبات لليوم',t_billcollect:'🧾 احسب وحصّل',t_collect:'🧾 حفظ وتحصيل',t_billing:'تحصيل الطلب',t_todayrun:'🚚 مشوار اليوم (بالأقرب)',t_toprint:'🖨️ للطباعة والعدّ',t_cleaning:'🧼 غسيل جاري',t_print:'🖨️ طباعة',t_tapstart:'اضغط الطلب للبدء',t_pickup:'استلام',t_delivery:'توصيل',t_back2list:'رجوع للقائمة',t_startcollect:'🧾 ابدأ الاستلام',t_moveend:'لآخر القائمة',t_movetom:'أجّل لبكرة',t_custnotified:'تم إشعار العميل ✅',t_movedend:'تم تأجيله لآخر القائمة',t_movedtom:'تم تأجيله لبكرة',t_laundrytab:'في المغسلة',t_cleaningtab:'تحت الغسيل',t_delivtab:'طلبات التوصيل',t_laundryhint:'الطلبات اللي استلمتها وتحت الغسيل الحين.',t_cleaninghint:'الطلبات تحت الغسيل — أنجزها بسرعة، واضغط «جاهز» لما تخلص.',t_delivhint:'كل طلبات واتساب (استلام/غسيل/جاهز/تم التوصيل).',t_nocleaning:'ما في شي تحت الغسيل',t_nodeliv:'ما في طلبات توصيل',t_nolaundry:'ما في طلبات عندك بالمغسلة',t_st_picked:'تم الاستلام',t_st_cleaning:'تحت الغسيل',t_st_ready:'جاهز للتوصيل',t_st_delivered:'تم التوصيل',t_st_cancelled:'ملغي'},
+  en:{t_pos:'Point of Sale',t_posDriver:'New Pickup',t_driverorders:'Driver Orders',t_inv:'Invoices',t_set:'Settings',t_cart:'Cart',t_custom:'+ Custom',t_empty:'Cart is empty — pick an item above',t_sub:'Subtotal',t_vat:'VAT',t_total:'Total',t_custName:'Customer name (optional)',t_phone:'Customer phone (optional)',t_addr:'Address (optional)',t_pay:'Payment',t_paid:'Amount paid (optional)',t_change:'Change',t_saveprint:'💾 Save & Print',t_driversave:'📤 Save & send to shop',t_whatsapp:'🟢 Send invoice on WhatsApp',t_clear:'🗑️ Clear',t_refresh:'🔄 Refresh',t_daysales:'Total',t_invword:'invoices',t_backup:'⬇️ Backup',t_excel:'📊 Export Excel',t_restore:'⬆️ Restore backup',t_allinv:'All invoices',t_print:'🖨️ Print',t_printrecv:'🖨️ Print & receive',t_noorders:'No driver orders today',t_setsync:'Sync & mode',t_mode:'Device mode',t_modeShop:'Shop',t_modeDriver:'Driver',t_sheeturl:'Sync URL (Google Sheet)',t_testsync:'🔌 Test connection',t_shopinfo:'Shop info',t_name:'Shop name',t_addr2:'Address',t_vatno:'VAT number (optional)',t_vatpct:'VAT %',t_printer:'Printer width',t_footer:'Receipt footer',t_savebtn:'Save',t_catitems:'Categories, items & prices',t_cathint:'Edit icon, name and prices. Price 0 = hidden in that category.',t_pricesShop:'Shop prices',t_pricesDriver:'Driver prices',t_additem:'+ Add item',t_saveitems:'Save items',t_reset:'Reset',t_resethint:'Erases all invoices and settings. Back up first.',t_resetbtn:'Erase all data',t_shopcopy:'① Shop copy (invoice)',t_custticket:'② Customer ticket',t_printboth:'🖨️ Print (invoice then ticket)',t_back:'✏️ Back / edit',t_item:'Item',t_icon:'Icon',t_received:'Received',pay:['Cash','Card / Mada','Transfer','Credit'],pr:['Thermal 80mm','Thermal 58mm','Regular A4'],vat:['No VAT','Add VAT'],saved:'Saved ✅',empty_alert:'Cart is empty',needphone:'Enter customer phone',syncok:'Sent to shop ✅',syncfail:'Send failed — check internet & sync URL',nourl:'Enter the sync URL in Settings first',connok:'Connected ✅',driversub:'Orders received via the driver',t_from:'From',t_to:'To',t_today:'Today',t_route:'Route',t_routehint:"Today's deliveries & pickups, nearest-first. Upcoming below.",t_navigate:'Navigate',t_pickeddone:'Picked up',t_noroute:'No pickup requests',t_setloc:'Laundry location (for route)',t_usemyloc:'📍 Use my current location',t_onway:'On the way',t_deliveries:'🚚 Today — Deliveries',t_pickups:'🧺 Today — Pickups',t_upcoming:'🗓️ Upcoming',t_delivered:'Delivered',t_ready:'📅 Ready',t_outdeliv:'🚚 Out for delivery today',t_prepare:'🧺 To prepare',t_nothingtoday:'Nothing scheduled for today',t_billcollect:'🧾 Bill & collect',t_collect:'🧾 Save & collect',t_billing:'Billing order',t_todayrun:'🚚 Today\'s run (nearest-first)',t_toprint:'🖨️ To print & count',t_cleaning:'🧼 Cleaning in progress',t_print:'🖨️ Print',t_tapstart:'Tap to start',t_pickup:'Pickup',t_delivery:'Delivery',t_back2list:'Back to list',t_startcollect:'🧾 Start collecting',t_moveend:'Move to end',t_movetom:'Move to tomorrow',t_custnotified:'Customer notified ✅',t_movedend:'Moved to end of list',t_movedtom:'Moved to tomorrow',t_laundrytab:'In Laundry',t_cleaningtab:'Cleaning',t_delivtab:'Delivery Orders',t_laundryhint:'Orders you picked up that are now being washed.',t_cleaninghint:'Orders being washed — finish fast, tap Ready when done.',t_delivhint:'All WhatsApp orders (picked / cleaning / ready / delivered).',t_nocleaning:'Nothing in cleaning',t_nodeliv:'No delivery orders',t_nolaundry:'No orders of yours in the laundry',t_st_picked:'Picked up',t_st_cleaning:'Cleaning',t_st_ready:'Ready',t_st_delivered:'Delivered',t_st_cancelled:'Cancelled'},
+  hi:{t_pos:'बिक्री',t_posDriver:'नया ऑर्डर',t_driverorders:'ड्राइवर ऑर्डर',t_inv:'बिल',t_set:'सेटिंग्स',t_cart:'कार्ट',t_custom:'+ अन्य',t_empty:'कार्ट खाली है — ऊपर से चुनें',t_sub:'उप-योग',t_vat:'कर',t_total:'कुल',t_custName:'ग्राहक का नाम (वैकल्पिक)',t_phone:'ग्राहक फ़ोन (वैकल्पिक)',t_addr:'पता (वैकल्पिक)',t_pay:'भुगतान',t_paid:'भुगतान राशि (वैकल्पिक)',t_change:'बाकी',t_saveprint:'💾 सेव और प्रिंट',t_driversave:'📤 सेव और दुकान भेजें',t_whatsapp:'🟢 WhatsApp पर भेजें',t_clear:'🗑️ रद्द करें',t_refresh:'🔄 रिफ्रेश',t_daysales:'कुल',t_invword:'बिल',t_backup:'⬇️ बैकअप',t_excel:'📊 Excel निर्यात',t_restore:'⬆️ बैकअप पुनःस्थापित',t_allinv:'सभी बिल',t_print:'🖨️ प्रिंट',t_printrecv:'🖨️ प्रिंट व प्राप्त',t_noorders:'आज कोई ड्राइवर ऑर्डर नहीं',t_setsync:'सिंक व मोड',t_mode:'डिवाइस मोड',t_modeShop:'दुकान',t_modeDriver:'ड्राइवर',t_sheeturl:'सिंक URL (Google Sheet)',t_testsync:'🔌 कनेक्शन जांचें',t_shopinfo:'दुकान की जानकारी',t_name:'दुकान का नाम',t_addr2:'पता',t_vatno:'कर संख्या (वैकल्पिक)',t_vatpct:'कर %',t_printer:'प्रिंटर चौड़ाई',t_footer:'रसीद के नीचे संदेश',t_savebtn:'सेव करें',t_catitems:'श्रेणियाँ, वस्तुएँ व कीमतें',t_cathint:'आइकन, नाम व कीमत बदलें। कीमत 0 = उस श्रेणी में नहीं दिखेगा।',t_pricesShop:'दुकान कीमत',t_pricesDriver:'ड्राइवर कीमत',t_additem:'+ वस्तु जोड़ें',t_saveitems:'वस्तुएँ सेव करें',t_reset:'रीसेट',t_resethint:'सभी बिल व सेटिंग्स मिटाता है। पहले बैकअप लें।',t_resetbtn:'सारा डेटा मिटाएँ',t_shopcopy:'① दुकान कॉपी (बिल)',t_custticket:'② ग्राहक रसीद',t_printboth:'🖨️ प्रिंट (बिल फिर रसीद)',t_back:'✏️ वापस / बदलें',t_item:'वस्तु',t_icon:'आइकन',t_received:'प्राप्त',pay:['नकद','कार्ड / मदा','ट्रांसफर','उधार'],pr:['थर्मल 80मिमी','थर्मल 58मिमी','सामान्य A4'],vat:['बिना कर','कर जोड़ें'],saved:'सेव हो गया ✅',empty_alert:'कार्ट खाली है',needphone:'ग्राहक फ़ोन दर्ज करें',syncok:'दुकान भेजा ✅',syncfail:'भेजना विफल — इंटरनेट/URL जांचें',nourl:'पहले सेटिंग्स में सिंक URL डालें',connok:'कनेक्ट हो गया ✅',driversub:'ड्राइवर से प्राप्त ऑर्डर',t_from:'से',t_to:'तक',t_today:'आज',t_route:'रूट',t_routehint:'आज की डिलीवरी व पिकअप, निकटतम पहले। आगामी नीचे।',t_navigate:'नेविगेट',t_pickeddone:'उठा लिया',t_noroute:'कोई पिकअप अनुरोध नहीं',t_setloc:'दुकान स्थान (रूट के लिए)',t_usemyloc:'📍 मेरा स्थान',t_onway:'रास्ते में',t_deliveries:'🚚 आज डिलीवरी',t_pickups:'🧺 आज पिकअप',t_upcoming:'🗓️ आगामी',t_delivered:'डिलीवर',t_ready:'📅 तैयार',t_outdeliv:'🚚 आज डिलीवरी हेतु',t_prepare:'🧺 तैयारी हेतु',t_nothingtoday:'आज कोई ऑर्डर नहीं',t_billcollect:'🧾 बिल व वसूली',t_collect:'🧾 सेव व वसूली',t_billing:'बिलिंग',t_todayrun:'🚚 आज का रूट (निकटतम)',t_toprint:'🖨️ प्रिंट व गिनती',t_cleaning:'🧼 धुलाई जारी',t_print:'🖨️ प्रिंट',t_tapstart:'शुरू करने हेतु टैप करें',t_pickup:'पिकअप',t_delivery:'डिलीवरी',t_back2list:'सूची पर वापस',t_startcollect:'🧾 कलेक्ट शुरू',t_moveend:'अंत में',t_movetom:'कल पर',t_custnotified:'ग्राहक सूचित ✅',t_movedend:'अंत में',t_movedtom:'कल पर',t_laundrytab:'मशीन में',t_cleaningtab:'धुलाई',t_delivtab:'डिलीवरी ऑर्डर',t_laundryhint:'आपके उठाए ऑर्डर जो अभी धुल रहे हैं।',t_cleaninghint:'धुलाई वाले ऑर्डर — जल्दी पूरा करें, हो जाए तो तैयार दबाएँ।',t_delivhint:'सभी WhatsApp ऑर्डर (पिकअप/धुलाई/तैयार/डिलीवर)।',t_nocleaning:'धुलाई में कुछ नहीं',t_nodeliv:'कोई डिलीवरी ऑर्डर नहीं',t_nolaundry:'मशीन में आपका कोई ऑर्डर नहीं',t_st_picked:'उठाया',t_st_cleaning:'धुलाई',t_st_ready:'तैयार',t_st_delivered:'डिलीवर',t_st_cancelled:'रद्द'}
 };
 
-let shop={},cats=[],items=[],cart=[],invoices=[],activeCat=0,currentInv=null,lang='ar',mode='shop',editPrices='p',driverTimer=null,histList=[],allHist=[],allOrders=[],billingNo=null,routeCache={},focusNo=null,todayCache=[],upCache=[];
+let shop={},cats=[],items=[],cart=[],invoices=[],activeCat=0,currentInv=null,lang='ar',mode='shop',editPrices='p',driverTimer=null,histList=[],allHist=[],allOrders=[],billingNo=null,routeCache={},focusNo=null,todayCache=[],upCache=[],cleanCache=[],delivCache=[];
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function setToday(f,t){var ef=document.getElementById(f),et=document.getElementById(t);if(ef)ef.value=todayStr();if(et)et.value=todayStr();}
 function setDefaultRange(f,t){var ef=document.getElementById(f),et=document.getElementById(t);if(ef&&!ef.value)ef.value=todayStr();if(et&&!et.value)et.value=todayStr();}
@@ -2723,8 +2762,13 @@ function applyLang(l){
 function applyMode(){
   mode=shop.mode||'shop';
   document.getElementById('modePill').textContent = mode==='driver'?tr('t_modeDriver'):tr('t_modeShop');
-  document.getElementById('tabDriver').style.display = mode==='shop'?'':'none';
-  document.getElementById('tabRoute').style.display = mode==='driver'?'':'none';
+  var isShop=(mode==='shop');
+  document.getElementById('tabDriver').style.display = isShop?'':'none';
+  document.getElementById('tabCleaning').style.display = isShop?'':'none';
+  document.getElementById('tabDeliv').style.display = isShop?'':'none';
+  document.getElementById('tabInv').style.display = isShop?'':'none';
+  document.getElementById('tabRoute').style.display = isShop?'none':'';
+  document.getElementById('tabLaundry').style.display = isShop?'none':'';
   document.getElementById('driverFields').style.display = mode==='driver'?'':'none';
   document.getElementById('paidRow').style.display = mode==='driver'?'none':'';
   updateSaveButtons_();
@@ -2752,6 +2796,9 @@ function showTab(id,el){
   if(id==='hist')renderHistory();
   if(id==='set')fillSettings();
   if(id==='driver'){renderDriverOrders();driverTimer=setInterval(renderDriverOrders,25000);}
+  if(id==='cleaning'){renderCleaning();driverTimer=setInterval(renderCleaning,25000);}
+  if(id==='deliv')renderDeliv();
+  if(id==='laundry'){renderLaundry();driverTimer=setInterval(renderLaundry,25000);}
   if(id==='route')renderRoute();
 }
 /* ---------- driver pickup route (nearest-first) ---------- */
@@ -3042,44 +3089,32 @@ function doPrint(){
 function closePreview(){document.getElementById('previewModal').style.display='none';}
 
 /* ---------- driver orders at shop ---------- */
+function statusLbl_(s){var m={picked:tr('t_st_picked'),cleaning:tr('t_st_cleaning'),ready:tr('t_st_ready'),delivered:tr('t_st_delivered'),cancelled:tr('t_st_cancelled')};return m[s]||s;}
+function ordSearchMatch_(o,q){return !q||String(o.no).toLowerCase().indexOf(q)>=0||String(o.cust||'').toLowerCase().indexOf(q)>=0||String(o.phone||'').indexOf(q)>=0;}
+function ordRowHTML_(o,btns){
+  let its=[];try{its=JSON.parse(o.items);}catch(e){its=[];}
+  const summary=its.map(x=>x.ar+' ×'+x.q).join('، ');
+  const total=(Number(o.total)||0)>0?`<strong style="color:var(--brand)">${money(o.total)} ر.س</strong>`:'<span></span>';
+  return `<div class="ord"><div class="top"><div><strong style="font-size:17px">#${esc(o.no)}</strong> ${o.cust?('· '+esc(o.cust)):''} ${o.phone?('· '+esc(o.phone)):''}</div><span class="badge">${o.src==='whatsapp'?'💬':'🚚'}</span></div>${summary?`<div class="its">${esc(summary)}</div>`:''}<div class="top" style="margin-top:8px;flex-wrap:wrap;gap:6px">${total}<span style="display:flex;gap:6px;flex-wrap:wrap">${btns||''}</span></div></div>`;
+}
+/* ---- Driver Orders (shop): newly arrived, to print & count ---- */
 function renderDriverOrders(){
   const l=document.getElementById('ordList');
   document.getElementById('driverSub').textContent=tr('driversub');
   if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
   syncList('all').then(d=>{
     if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
-    allOrders=(d.orders||[]).filter(o=> (o.src==='driver'||o.src==='whatsapp') && o.status!=='cancelled' && o.status!=='delivered' && o.status!=='done' && o.status!=='requested' && ['new','picked','cleaning','ready'].indexOf(o.status)>=0);
+    allOrders=(d.orders||[]).filter(o=> (o.src==='driver'||o.src==='whatsapp') && (o.status==='new'||o.status==='picked'));
     applyOrdFilter();
   }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
-}
-function ordCardHTML_(o){
-  let its=[];try{its=JSON.parse(o.items);}catch(e){its=[];}
-  const summary=its.map(x=>x.ar+' ×'+x.q).join('، ');
-  let btns='';
-  if(o.status==='cleaning') btns=`<button class="btn-soft" style="border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:700" onclick="markReady('${esc(o.no)}')">${tr('t_ready')}</button>`;
-  else if(o.status==='ready') btns=`<span class="badge done">${tr('t_outdeliv')}</span>`;
-  else btns=`<button class="btn-soft" style="border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:700" onclick="printOrder('${esc(o.no)}')">${tr('t_print')}</button>`;
-  const total=(Number(o.total)||0)>0?`<strong style="color:var(--brand)">${money(o.total)} ر.س</strong>`:'<span></span>';
-  return `<div class="ord${o.status==='ready'?' printed':''}"><div class="top"><div><strong style="font-size:17px">#${esc(o.no)}</strong> ${o.cust?('· '+esc(o.cust)):''} ${o.phone?('· '+esc(o.phone)):''}</div><span class="badge">${o.src==='whatsapp'?'💬':'🚚'}</span></div>${summary?`<div class="its">${esc(summary)}</div>`:''}<div class="top" style="margin-top:8px;flex-wrap:wrap;gap:6px">${total}<span style="display:flex;gap:6px;flex-wrap:wrap">${btns}</span></div></div>`;
 }
 function applyOrdFilter(){
   const l=document.getElementById('ordList');
   const q=((document.getElementById('ordSearch')||{}).value||'').trim().toLowerCase();
-  const match=o=>!q||String(o.no).toLowerCase().indexOf(q)>=0||String(o.cust||'').toLowerCase().indexOf(q)>=0||String(o.phone||'').indexOf(q)>=0;
-  const base=allOrders.filter(match).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
-  const toprint=base.filter(o=>o.status==='new'||o.status==='picked');
-  const cleaning=base.filter(o=>o.status==='cleaning');
-  const rdy=base.filter(o=>o.status==='ready');
+  const base=allOrders.filter(o=>ordSearchMatch_(o,q)).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
   if(!base.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_noorders')+'</p>';return;}
-  let h='';
-  h+='<div style="font-weight:800;margin:4px 0">'+tr('t_toprint')+' ('+toprint.length+')</div>';
-  h+=toprint.length?toprint.map(ordCardHTML_).join(''):'<p class="hint" style="margin:0 0 8px">—</p>';
-  h+='<div style="font-weight:800;margin:12px 0 4px">'+tr('t_cleaning')+' ('+cleaning.length+')</div>';
-  h+=cleaning.length?cleaning.map(ordCardHTML_).join(''):'<p class="hint" style="margin:0 0 8px">—</p>';
-  if(rdy.length){h+='<div style="font-weight:800;margin:12px 0 4px">'+tr('t_deliveries')+' ('+rdy.length+')</div>';h+=rdy.map(ordCardHTML_).join('');}
-  l.innerHTML=h;
+  l.innerHTML=base.map(function(o){return ordRowHTML_(o,`<button class="btn-soft" style="border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:700" onclick="printOrder('${esc(o.no)}')">${tr('t_print')}</button>`);}).join('');
 }
-function markReady(no){toast('...');jsonp({action:'ready',no:no}).then(function(){setTimeout(renderDriverOrders,500);}).catch(function(){toast(tr('syncfail'));});}
 function printOrder(no){
   const o=allOrders.filter(x=>String(x.no)===String(no))[0];if(!o)return;
   let its=[];try{its=JSON.parse(o.items);}catch(e){its=[];}
@@ -3087,6 +3122,53 @@ function printOrder(no){
     vatPct:shop.vatPct,vatOn:o.vat>0,cust:o.cust,phone:o.phone,src:o.src,pay:o.pay,paid:0};
   showPreview(inv);
   syncMark(o.no,'status','cleaning').then(()=>setTimeout(renderDriverOrders,500)).catch(()=>{});
+}
+/* ---- Cleaning (shop): in laundry, mark ready ---- */
+function renderCleaning(keep){
+  const l=document.getElementById('cleaningList');
+  if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
+  const paint=function(list){
+    const q=((document.getElementById('clnSearch')||{}).value||'').trim().toLowerCase();
+    const base=list.filter(function(o){return ordSearchMatch_(o,q);}).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
+    if(!base.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_nocleaning')+'</p>';return;}
+    l.innerHTML=base.map(function(o){return ordRowHTML_(o,`<button class="btn-soft" style="border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:700" onclick="markReady('${esc(o.no)}')">${tr('t_ready')}</button>`);}).join('');
+  };
+  if(keep){paint(cleanCache);return;}
+  syncList('all').then(d=>{
+    if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
+    cleanCache=(d.orders||[]).filter(o=>(o.src==='driver'||o.src==='whatsapp')&&o.status==='cleaning');
+    paint(cleanCache);
+  }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
+}
+function markReady(no){toast('...');jsonp({action:'ready',no:no}).then(function(){setTimeout(renderCleaning,500);}).catch(function(){toast(tr('syncfail'));});}
+/* ---- Delivery Orders (shop): all whatsapp orders, date filter ---- */
+function renderDeliv(keep){
+  const l=document.getElementById('delivList');
+  if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
+  const paint=function(list){
+    const r=rangeMs('delFrom','delTo');
+    const base=list.filter(function(o){return inRange(o.ts,r);}).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+    if(!base.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_nodeliv')+'</p>';return;}
+    l.innerHTML=base.map(function(o){return ordRowHTML_(o,'<span class="badge">'+statusLbl_(o.status)+'</span>');}).join('');
+  };
+  if(keep){paint(delivCache);return;}
+  setDefaultRange('delFrom','delTo');
+  syncList('all').then(d=>{
+    if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
+    delivCache=(d.orders||[]).filter(o=>o.src==='whatsapp');
+    paint(delivCache);
+  }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
+}
+/* ---- In Laundry (driver, read-only): my picked orders being washed ---- */
+function renderLaundry(){
+  const l=document.getElementById('laundryList');
+  if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
+  syncList('all').then(d=>{
+    if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
+    const base=(d.orders||[]).filter(o=>(o.src==='driver'||o.src==='whatsapp')&&(o.status==='picked'||o.status==='cleaning')).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
+    if(!base.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_nolaundry')+'</p>';return;}
+    l.innerHTML=base.map(function(o){return ordRowHTML_(o,'<span class="badge">'+statusLbl_(o.status)+'</span>');}).join('');
+  }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
 }
 
 /* ---------- history ---------- */
