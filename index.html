@@ -2543,7 +2543,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='3.5 — 2026-12-29';
+const APP_VERSION='3.6 — 2026-12-29';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -2969,12 +2969,9 @@ function collectPickup(){
   if(!billingNo){saveDriverOrder();return;}
   var inv=buildOrderObj(billingNo,'whatsapp');inv.status='picked';
   invoices.unshift(inv);persist();
-  if(shop.sheetUrl){jsonp({action:'fill',data:JSON.stringify(inv)}).then(function(d){toast(d&&d.ok?tr('syncok'):tr('syncfail'));}).catch(function(){toast(tr('syncfail'));});}
-  var phone=(document.getElementById('custPhone').value||'').trim();
-  billingNo=null;focusNo=null;cart=[];['custName','custPhone','custAddr'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
-  updateSaveButtons_();renderCart();
-  if(phone){showWhatsApp(inv);toast(tr('syncok'));}
-  else{document.getElementById('waArea').style.display='none';showTab('route',document.getElementById('tabRoute'));}
+  var finish=function(){billingNo=null;focusNo=null;cart=[];['custName','custPhone','custAddr'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});document.getElementById('waArea').style.display='none';updateSaveButtons_();renderCart();showTab('route',document.getElementById('tabRoute'));};
+  if(shop.sheetUrl){toast(tr('syncok'));jsonp({action:'fill',data:JSON.stringify(inv)}).then(finish).catch(function(){toast(tr('syncfail'));finish();});}
+  else finish();
 }
 function waPhone(p){p=String(p).replace(/[^0-9]/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('0'))p='966'+p.slice(1);else if(!p.startsWith('966')&&p.length<=9)p='966'+p;return p;}
 function waText(inv){
