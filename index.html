@@ -2582,7 +2582,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='3.9 — 2026-12-29';
+const APP_VERSION='4.0 — 2026-12-29';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -2650,7 +2650,7 @@ const T={
   hi:{t_pos:'बिक्री',t_posDriver:'नया ऑर्डर',t_driverorders:'ड्राइवर ऑर्डर',t_inv:'बिल',t_set:'सेटिंग्स',t_cart:'कार्ट',t_custom:'+ अन्य',t_empty:'कार्ट खाली है — ऊपर से चुनें',t_sub:'उप-योग',t_vat:'कर',t_total:'कुल',t_custName:'ग्राहक का नाम (वैकल्पिक)',t_phone:'ग्राहक फ़ोन (वैकल्पिक)',t_addr:'पता (वैकल्पिक)',t_pay:'भुगतान',t_paid:'भुगतान राशि (वैकल्पिक)',t_change:'बाकी',t_saveprint:'💾 सेव और प्रिंट',t_driversave:'📤 सेव और दुकान भेजें',t_whatsapp:'🟢 WhatsApp पर भेजें',t_clear:'🗑️ रद्द करें',t_refresh:'🔄 रिफ्रेश',t_daysales:'कुल',t_invword:'बिल',t_backup:'⬇️ बैकअप',t_excel:'📊 Excel निर्यात',t_restore:'⬆️ बैकअप पुनःस्थापित',t_allinv:'सभी बिल',t_print:'🖨️ प्रिंट',t_printrecv:'🖨️ प्रिंट व प्राप्त',t_noorders:'आज कोई ड्राइवर ऑर्डर नहीं',t_setsync:'सिंक व मोड',t_mode:'डिवाइस मोड',t_modeShop:'दुकान',t_modeDriver:'ड्राइवर',t_sheeturl:'सिंक URL (Google Sheet)',t_testsync:'🔌 कनेक्शन जांचें',t_shopinfo:'दुकान की जानकारी',t_name:'दुकान का नाम',t_addr2:'पता',t_vatno:'कर संख्या (वैकल्पिक)',t_vatpct:'कर %',t_printer:'प्रिंटर चौड़ाई',t_footer:'रसीद के नीचे संदेश',t_savebtn:'सेव करें',t_catitems:'श्रेणियाँ, वस्तुएँ व कीमतें',t_cathint:'आइकन, नाम व कीमत बदलें। कीमत 0 = उस श्रेणी में नहीं दिखेगा।',t_pricesShop:'दुकान कीमत',t_pricesDriver:'ड्राइवर कीमत',t_additem:'+ वस्तु जोड़ें',t_saveitems:'वस्तुएँ सेव करें',t_reset:'रीसेट',t_resethint:'सभी बिल व सेटिंग्स मिटाता है। पहले बैकअप लें।',t_resetbtn:'सारा डेटा मिटाएँ',t_shopcopy:'① दुकान कॉपी (बिल)',t_custticket:'② ग्राहक रसीद',t_printboth:'🖨️ प्रिंट (बिल फिर रसीद)',t_back:'✏️ वापस / बदलें',t_item:'वस्तु',t_icon:'आइकन',t_received:'प्राप्त',pay:['नकद','कार्ड / मदा','ट्रांसफर','उधार'],pr:['थर्मल 80मिमी','थर्मल 58मिमी','सामान्य A4'],vat:['बिना कर','कर जोड़ें'],saved:'सेव हो गया ✅',empty_alert:'कार्ट खाली है',needphone:'ग्राहक फ़ोन दर्ज करें',syncok:'दुकान भेजा ✅',syncfail:'भेजना विफल — इंटरनेट/URL जांचें',nourl:'पहले सेटिंग्स में सिंक URL डालें',connok:'कनेक्ट हो गया ✅',driversub:'ड्राइवर से प्राप्त ऑर्डर',t_from:'से',t_to:'तक',t_today:'आज',t_route:'रूट',t_routehint:'आज की डिलीवरी व पिकअप, निकटतम पहले। आगामी नीचे।',t_navigate:'नेविगेट',t_pickeddone:'उठा लिया',t_noroute:'कोई पिकअप अनुरोध नहीं',t_setloc:'दुकान स्थान (रूट के लिए)',t_usemyloc:'📍 मेरा स्थान',t_onway:'रास्ते में',t_deliveries:'🚚 आज डिलीवरी',t_pickups:'🧺 आज पिकअप',t_upcoming:'🗓️ आगामी',t_delivered:'डिलीवर',t_ready:'📅 तैयार',t_outdeliv:'🚚 आज डिलीवरी हेतु',t_prepare:'🧺 तैयारी हेतु',t_nothingtoday:'आज कोई ऑर्डर नहीं',t_billcollect:'🧾 बिल व वसूली',t_collect:'🧾 सेव व वसूली',t_billing:'बिलिंग',t_todayrun:'🚚 आज का रूट (निकटतम)',t_toprint:'🖨️ प्रिंट व गिनती',t_cleaning:'🧼 धुलाई जारी',t_print:'🖨️ प्रिंट',t_tapstart:'शुरू करने हेतु टैप करें',t_pickup:'पिकअप',t_delivery:'डिलीवरी',t_back2list:'सूची पर वापस',t_startcollect:'🧾 कलेक्ट शुरू',t_moveend:'अंत में',t_movetom:'कल पर',t_custnotified:'ग्राहक सूचित ✅',t_movedend:'अंत में',t_movedtom:'कल पर',t_laundrytab:'मशीन में',t_cleaningtab:'धुलाई',t_delivtab:'डिलीवरी ऑर्डर',t_laundryhint:'आपके उठाए ऑर्डर जो अभी धुल रहे हैं।',t_cleaninghint:'धुलाई वाले ऑर्डर — जल्दी पूरा करें, हो जाए तो तैयार दबाएँ।',t_delivhint:'सभी WhatsApp ऑर्डर (पिकअप/धुलाई/तैयार/डिलीवर)।',t_nocleaning:'धुलाई में कुछ नहीं',t_nodeliv:'कोई डिलीवरी ऑर्डर नहीं',t_nolaundry:'मशीन में आपका कोई ऑर्डर नहीं',t_st_picked:'उठाया',t_st_cleaning:'धुलाई',t_st_ready:'तैयार',t_st_delivered:'डिलीवर',t_st_cancelled:'रद्द'}
 };
 
-let shop={},cats=[],items=[],cart=[],invoices=[],activeCat=0,currentInv=null,lang='ar',mode='shop',editPrices='p',driverTimer=null,histList=[],allHist=[],allOrders=[],billingNo=null,routeCache={},focusNo=null,todayCache=[],upCache=[],cleanCache=[],delivCache=[];
+let shop={},cats=[],items=[],cart=[],invoices=[],activeCat=0,currentInv=null,lang='ar',mode='shop',editPrices='p',driverTimer=null,histList=[],allHist=[],allOrders=[],billingNo=null,routeCache={},focusNo=null,todayCache=[],upCache=[],cleanCache=[],delivCache=[],pendingCleanNo=null,cleanFocus=null;
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function setToday(f,t){var ef=document.getElementById(f),et=document.getElementById(t);if(ef)ef.value=todayStr();if(et)et.value=todayStr();}
 function setDefaultRange(f,t){var ef=document.getElementById(f),et=document.getElementById(t);if(ef&&!ef.value)ef.value=todayStr();if(et&&!et.value)et.value=todayStr();}
@@ -3085,8 +3085,9 @@ function doPrint(){
   if(!currentInv)return;
   setPA(buildInvoice(currentInv));window.print();
   setTimeout(()=>{setPA(buildTicket(currentInv));window.print();setTimeout(closePreview,300);},700);
+  if(pendingCleanNo){var n=pendingCleanNo;pendingCleanNo=null;syncMark(n,'status','cleaning').then(function(){setTimeout(renderDriverOrders,600);}).catch(function(){});}
 }
-function closePreview(){document.getElementById('previewModal').style.display='none';}
+function closePreview(){pendingCleanNo=null;document.getElementById('previewModal').style.display='none';}
 
 /* ---------- driver orders at shop ---------- */
 function statusLbl_(s){var m={picked:tr('t_st_picked'),cleaning:tr('t_st_cleaning'),ready:tr('t_st_ready'),delivered:tr('t_st_delivered'),cancelled:tr('t_st_cancelled')};return m[s]||s;}
@@ -3120,27 +3121,47 @@ function printOrder(no){
   let its=[];try{its=JSON.parse(o.items);}catch(e){its=[];}
   const inv={no:o.no,date:o.date,time:o.time,items:its,sub:Number(o.sub),vat:Number(o.vat),total:Number(o.total),
     vatPct:shop.vatPct,vatOn:o.vat>0,cust:o.cust,phone:o.phone,src:o.src,pay:o.pay,paid:0};
+  pendingCleanNo=o.no;
   showPreview(inv);
-  syncMark(o.no,'status','cleaning').then(()=>setTimeout(renderDriverOrders,500)).catch(()=>{});
 }
 /* ---- Cleaning (shop): in laundry, mark ready ---- */
 function renderCleaning(keep){
   const l=document.getElementById('cleaningList');
   if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
-  const paint=function(list){
-    const q=((document.getElementById('clnSearch')||{}).value||'').trim().toLowerCase();
-    const base=list.filter(function(o){return ordSearchMatch_(o,q);}).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
-    if(!base.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_nocleaning')+'</p>';return;}
-    l.innerHTML=base.map(function(o){return ordRowHTML_(o,`<button class="btn-soft" style="border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:700" onclick="markReady('${esc(o.no)}')">${tr('t_ready')}</button>`);}).join('');
-  };
-  if(keep){paint(cleanCache);return;}
+  if(keep){paintCleaning();return;}
   syncList('all').then(d=>{
     if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
     cleanCache=(d.orders||[]).filter(o=>(o.src==='driver'||o.src==='whatsapp')&&o.status==='cleaning');
-    paint(cleanCache);
+    paintCleaning();
   }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
 }
-function markReady(no){toast('...');jsonp({action:'ready',no:no}).then(function(){setTimeout(renderCleaning,500);}).catch(function(){toast(tr('syncfail'));});}
+function paintCleaning(){
+  const l=document.getElementById('cleaningList');
+  var foc=cleanFocus?cleanCache.filter(function(o){return String(o.no)===String(cleanFocus);})[0]:null;
+  if(foc){
+    let its=[];try{its=JSON.parse(foc.items);}catch(e){its=[];}
+    var rows=its.length?its.map(function(it){return '<div class="r-row"><span>'+esc(it.ar)+' ×'+it.q+'</span><span>'+money(it.p*it.q)+' ر.س</span></div>';}).join(''):'<p class="hint">—</p>';
+    var bs='display:block;width:100%;border:0;border-radius:12px;padding:15px;cursor:pointer;font-weight:800;font-size:16px;margin:8px 0;';
+    l.innerHTML='<button class="btn-soft" style="'+bs+'background:#eef;color:var(--brand2)" onclick="closeCleanFocus()">← '+tr('t_back2list')+'</button>'+
+      '<div class="ord" style="padding:16px"><div style="font-size:19px;font-weight:800">#'+esc(foc.no)+' '+(foc.src==='whatsapp'?'💬':'🚚')+'</div>'+
+      '<div style="margin:4px 0">'+esc(foc.cust||'')+(foc.phone?(' · '+esc(foc.phone)):'')+'</div>'+
+      '<div style="margin:10px 0">'+rows+'</div>'+
+      ((Number(foc.total)||0)>0?('<div class="r-row" style="font-weight:800;border-top:1px solid var(--line);padding-top:8px"><span>'+tr('t_total')+'</span><span>'+money(foc.total)+' ر.س</span></div>'):'')+
+      '<button style="'+bs+'background:#16a34a;color:#fff" onclick="markReady(\''+esc(foc.no)+'\')">📅 '+tr('t_ready')+'</button></div>';
+    return;
+  }
+  const q=((document.getElementById('clnSearch')||{}).value||'').trim().toLowerCase();
+  const base=cleanCache.filter(function(o){return ordSearchMatch_(o,q);}).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
+  if(!base.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_nocleaning')+'</p>';return;}
+  l.innerHTML='<div style="font-weight:800;margin:4px 0">'+tr('t_cleaningtab')+' ('+base.length+')</div>'+base.map(function(o){
+    var its=[];try{its=JSON.parse(o.items);}catch(e){its=[];}
+    var summary=its.map(function(x){return x.ar+' ×'+x.q;}).join('، ');
+    return '<div class="ord" style="cursor:pointer" onclick="openCleanFocus(\''+esc(o.no)+'\')"><div class="top"><div><strong style="font-size:17px">#'+esc(o.no)+'</strong> '+(o.cust?('· '+esc(o.cust)):'')+'</div><span class="badge">'+(o.src==='whatsapp'?'💬':'🚚')+'</span></div>'+(summary?'<div class="its">'+esc(summary)+'</div>':'')+'<div class="hint" style="margin:4px 0 0">'+tr('t_tapstart')+'</div></div>';
+  }).join('');
+}
+function openCleanFocus(no){cleanFocus=no;paintCleaning();}
+function closeCleanFocus(){cleanFocus=null;paintCleaning();}
+function markReady(no){toast('...');cleanFocus=null;jsonp({action:'ready',no:no}).then(function(){setTimeout(renderCleaning,500);}).catch(function(){toast(tr('syncfail'));});}
 /* ---- Delivery Orders (shop): all whatsapp orders, date filter ---- */
 function renderDeliv(keep){
   const l=document.getElementById('delivList');
@@ -3149,7 +3170,9 @@ function renderDeliv(keep){
     const r=rangeMs('delFrom','delTo');
     const base=list.filter(function(o){return inRange(o.ts,r);}).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
     if(!base.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_nodeliv')+'</p>';return;}
-    l.innerHTML=base.map(function(o){return ordRowHTML_(o,'<span class="badge">'+statusLbl_(o.status)+'</span>');}).join('');
+    var sum=0,cnt=0;base.forEach(function(o){if(o.status!=='cancelled'){sum+=Number(o.total)||0;cnt++;}});
+    var head='<div class="ord" style="background:var(--soft)"><div class="top"><div><strong>'+tr('t_daysales')+'</strong> · '+cnt+' '+tr('t_invword')+'</div><strong style="color:var(--brand);font-size:18px">'+money(sum)+' ر.س</strong></div></div>';
+    l.innerHTML=head+base.map(function(o){return ordRowHTML_(o,'<span class="badge">'+statusLbl_(o.status)+'</span>');}).join('');
   };
   if(keep){paint(delivCache);return;}
   setDefaultRange('delFrom','delTo');
