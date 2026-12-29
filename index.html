@@ -2773,7 +2773,7 @@ function renderRoute(){
   if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
   syncList('all').then(function(d){
     if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
-    var ps=(d.orders||[]).filter(function(o){return o.src==='whatsapp'&&o.status!=='picked'&&o.status!=='done';});
+    var ps=(d.orders||[]).filter(function(o){return o.src==='whatsapp'&&o.status!=='picked'&&o.status!=='done'&&o.status!=='cancelled';});
     ps.forEach(function(o){var m=String(o.addr||'').match(/(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);o._lat=m?parseFloat(m[1]):null;o._lng=m?parseFloat(m[2]):null;});
     var ordered=nearestFirst_(ps);
     if(!ordered.length){l.innerHTML='<p class="hint" style="text-align:center">'+tr('t_noroute')+'</p>';return;}
@@ -3037,7 +3037,7 @@ function paintHistory(list){
   if(!list.length){l.innerHTML='<p style="color:var(--muted);text-align:center">—</p>';return;}
   l.innerHTML='';
   list.forEach(function(inv,i){
-    const badge=inv.src==='driver'?'🚚':(inv.src==='whatsapp'?'💬':'');
+    const badge=(inv.src==='driver'?'🚚':(inv.src==='whatsapp'?'💬':''))+(inv.status==='cancelled'?' ❌':'');
     const d=document.createElement('div');d.className='inv';
     d.innerHTML=`<div><div><strong>#${esc(inv.no)}</strong> ${inv.cust?('· '+esc(inv.cust)):''} ${badge}</div>
       <div class="meta">${esc(inv.date||'')} ${esc(inv.time||'')}</div></div>
