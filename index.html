@@ -2546,10 +2546,10 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='2.0 — 2026-12-28';
+const APP_VERSION='2.1 — 2026-12-29';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
-const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'',lng:''};
+const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
 const def_cats=[
   {ar:'غسيل عادي',en:'Regular Wash',hi:'सामान्य धुलाई'},
   {ar:'غسيل مستعجل',en:'Express Wash',hi:'तुरंत धुलाई'},
@@ -2635,6 +2635,7 @@ function load(){
     var mp=q.get('mode');if(mp==='driver'||mp==='shop')shop.mode=mp;
     var up=q.get('u');if(up)shop.sheetUrl=up;
   }catch(e){}
+  if(!shop.lat)shop.lat='24.7243';if(!shop.lng)shop.lng='46.7603';   // موقع المغسلة الافتراضي
   invoices=JSON.parse(localStorage.getItem(LS.inv))||[];
   lang=localStorage.getItem(LS.lang)||'ar';
   mode=shop.mode||'shop';
