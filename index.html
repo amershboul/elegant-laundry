@@ -2543,7 +2543,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='3.7 — 2026-12-29';
+const APP_VERSION='3.8 — 2026-12-29';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -3048,7 +3048,7 @@ function renderDriverOrders(){
   if(!shop.sheetUrl){l.innerHTML='<p class="hint">'+tr('nourl')+'</p>';return;}
   syncList('all').then(d=>{
     if(!d||!d.ok){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';return;}
-    allOrders=(d.orders||[]).filter(o=> o.status!=='cancelled' && o.status!=='delivered' && o.status!=='done' && ['new','picked','cleaning','ready'].indexOf(o.status)>=0);
+    allOrders=(d.orders||[]).filter(o=> (o.src==='driver'||o.src==='whatsapp') && o.status!=='cancelled' && o.status!=='delivered' && o.status!=='done' && o.status!=='requested' && ['new','picked','cleaning','ready'].indexOf(o.status)>=0);
     applyOrdFilter();
   }).catch(()=>{l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
 }
