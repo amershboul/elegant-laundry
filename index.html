@@ -2582,7 +2582,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='4.2 — 2026-12-30';
+const APP_VERSION='4.3 — 2026-12-30';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -3083,9 +3083,16 @@ function showPreview(inv){
 }
 function doPrint(){
   if(!currentInv)return;
+  if(pendingCleanNo){
+    // طلب سائق/توصيل: طباعة واحدة فقط (العميل غير موجود) ثم نقله لتحت الغسيل
+    var n=pendingCleanNo;pendingCleanNo=null;
+    setPA(buildInvoice(currentInv));window.print();
+    setTimeout(closePreview,300);
+    syncMark(n,'status','cleaning').then(function(){setTimeout(renderDriverOrders,600);}).catch(function(){});
+    return;
+  }
   setPA(buildInvoice(currentInv));window.print();
   setTimeout(()=>{setPA(buildTicket(currentInv));window.print();setTimeout(closePreview,300);},700);
-  if(pendingCleanNo){var n=pendingCleanNo;pendingCleanNo=null;syncMark(n,'status','cleaning').then(function(){setTimeout(renderDriverOrders,600);}).catch(function(){});}
 }
 function closePreview(){pendingCleanNo=null;document.getElementById('previewModal').style.display='none';}
 
