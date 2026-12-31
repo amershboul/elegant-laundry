@@ -32,7 +32,9 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
 .days{display:grid;gap:8px;margin-top:6px}
 .day{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:700;cursor:pointer;text-align:center;font-size:15px}
 .day.on{background:var(--brand);color:#fff;border-color:var(--brand)}
-#map{height:230px;border-radius:12px;border:1px solid var(--line);margin-top:6px}
+#map{height:240px;border-radius:12px;border:1px solid var(--line);margin-top:6px}
+.pin-emoji{font-size:34px;line-height:40px;text-align:center;cursor:grab}
+.leaflet-marker-draggable{cursor:grab}
 .hide{display:none}
 .stat{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
 .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:800;color:#fff}
@@ -101,7 +103,7 @@ var STC={requested:'#2563eb',picked:'#7c3aed',cleaning:'#d97706',ready:'#16a34a'
 var T={
  ar:{ttl:'المغاسل الأنيقة', torder:'🧺 طلب جديد', ttrack:'🔍 تتبع طلبي',
    intro:'نستلم ونوصّل غسيلك لين باب بيتك 👕\nالملابس، مفارش السرير، الستائر، السجاد، الجزم وغيرها.\n✨ أفضل الأسعار ونظافة تفرق.\n🕔 الاستلام والتسليم من ٥ إلى ١٠ مساءً · 🚫 الجمعة إجازة',
-   name:'الاسم', phone:'رقم الجوال', loc:'موقعك (اسحب الدبوس على بيتك)',
+   name:'الاسم', phone:'رقم الجوال', loc:'موقعك — اضغط على الخريطة أو اسحب الدبوس على بيتك',
    locbtn:'📍 حدد موقعي الحالي', locok:'تم تحديد موقعك ✅', locerr:'ما قدرنا نحدد موقعك، اسحب الدبوس على الخريطة.',
    day:'يوم الاستلام', submit:'🧺 اطلب الاستلام',
    e_name:'اكتب اسمك', e_phone:'اكتب رقم جوالك', e_loc:'حدد موقعك على الخريطة', e_day:'اختر يوم الاستلام', e_net:'صار خطأ، جرّب مرة ثانية',
@@ -110,7 +112,7 @@ var T={
    st:{requested:'تم استلام الطلب، بانتظار السائق',picked:'تم استلام غسيلك',cleaning:'تحت الغسيل الآن',ready:'جاهز، في الطريق للتوصيل',delivered:'تم التوصيل ✅',cancelled:'ملغي'}},
  en:{ttl:'Elegant Laundry', torder:'🧺 New order', ttrack:'🔍 Track order',
    intro:'We pick up and deliver right from your door 👕\nClothes, bed covers, curtains, carpets, shoes & more.\n✨ Best prices with high-quality service.\n🕔 Pickup & delivery 5–10 PM · 🚫 Closed Fridays',
-   name:'Name', phone:'Mobile number', loc:'Your location (drag the pin to your home)',
+   name:'Name', phone:'Mobile number', loc:'Your location — tap the map or drag the pin to your home',
    locbtn:'📍 Locate me', locok:'Location set ✅', locerr:"Couldn't get your location — drag the pin on the map.",
    day:'Pickup day', submit:'🧺 Request pickup',
    e_name:'Enter your name', e_phone:'Enter your mobile number', e_loc:'Set your location on the map', e_day:'Choose a pickup day', e_net:'Something went wrong, please try again',
@@ -170,12 +172,15 @@ function renderDays(){
 function pickDay(el){sel.iso=el.getAttribute('data-iso');sel.day=el.getAttribute('data-title');
   document.querySelectorAll('.day').forEach(function(x){x.className='day';});el.className='day on';}
 function initMap(){
-  map=L.map('map',{zoomControl:true}).setView(SHOP,13);
+  map=L.map('map',{zoomControl:true,tap:true}).setView(SHOP,13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-  var pin=L.divIcon({html:'<div style="font-size:36px;line-height:1;transform:translate(-2px,-6px)">📍</div>',className:'',iconSize:[36,36],iconAnchor:[16,34]});
-  marker=L.marker(SHOP,{draggable:true,icon:pin}).addTo(map);
+  var pin=L.divIcon({html:'📍',className:'pin-emoji',iconSize:[40,40],iconAnchor:[20,38]});
+  marker=L.marker(SHOP,{draggable:true,autoPan:true,icon:pin}).addTo(map);
   marker.on('dragend',function(){var p=marker.getLatLng();setSel(p.lat,p.lng);});
+  marker.on('drag',function(){var p=marker.getLatLng();sel.lat=(+p.lat).toFixed(6);sel.lng=(+p.lng).toFixed(6);});
   map.on('click',function(e){marker.setLatLng(e.latlng);setSel(e.latlng.lat,e.latlng.lng);});
+  setTimeout(function(){map.invalidateSize();},300);
+  setTimeout(function(){map.invalidateSize();},900);
 }
 function setSel(lat,lng){sel.lat=(+lat).toFixed(6);sel.lng=(+lng).toFixed(6);document.getElementById('locMsg').innerHTML='<span class="ok">'+T[L].locok+'</span>';}
 function locateMe(){var m=document.getElementById('locMsg');m.textContent='...';
