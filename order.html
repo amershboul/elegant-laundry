@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>المغاسل الأنيقة — طلب استلام</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--brand:#1f7a8c;--brand2:#0b5563;--bg:#f2f7f8;--line:#d9e6e9;--ink:#0f2b31}
 *{box-sizing:border-box}
@@ -96,7 +96,7 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var EXEC='https://script.google.com/macros/s/AKfycbwqfLejEfrxfGoaHP9s_lzUSD_vX12E8NSa4d9IASUIDG9W2yvKRV2GK8S5v2q0c6m72g/exec';
 var SHOP=[24.7243,46.7603];
@@ -182,7 +182,7 @@ function showMapFallback(){
 function initMap(){
   if(!window.L){showMapFallback();return;}
   map=L.map('map',{zoomControl:true}).setView(SHOP,13);
-  var tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+  var tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'});
   tiles.on('load',function(){tileOK=true;});
   tiles.on('tileerror',function(){if(!tileOK)showMapFallback();});
   tiles.addTo(map);
@@ -190,7 +190,11 @@ function initMap(){
   map.on('moveend',function(){if(userMoved){var c=map.getCenter();setSel(c.lat,c.lng);}});
   setTimeout(function(){if(map)map.invalidateSize();},300);
   setTimeout(function(){if(map)map.invalidateSize();},900);
-  setTimeout(function(){if(!tileOK)showMapFallback();},5000);
+  setTimeout(function(){if(!tileOK)showMapFallback();},6000);
+  // افتح الخريطة على موقع العميل الحالي مع الدبوس
+  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(function(p){
+    var la=p.coords.latitude,ln=p.coords.longitude;userMoved=true;map.setView([la,ln],16);setSel(la,ln);
+  },function(){},{enableHighAccuracy:true,timeout:8000});}
 }
 function setSel(lat,lng){sel.lat=(+lat).toFixed(6);sel.lng=(+lng).toFixed(6);document.getElementById('locMsg').innerHTML='<span class="ok">'+T[L].locok+'</span>';}
 function locateMe(){var m=document.getElementById('locMsg');m.textContent='...';
