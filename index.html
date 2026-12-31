@@ -2582,7 +2582,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='4.3 — 2026-12-30';
+const APP_VERSION='4.4 — 2026-12-31';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -2837,6 +2837,7 @@ function renderRoute(){
     paintRoute();
   }).catch(function(){l.innerHTML='<p class="hint">'+tr('syncfail')+'</p>';});
 }
+function kindPill_(kind){var del=(kind==='del');return '<span style="display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:800;color:#fff;background:'+(del?'#16a34a':'#2563eb')+'">'+(del?'🚚 '+tr('t_delivery'):'🧺 '+tr('t_pickup'))+'</span>';}
 function paintRoute(){
   var l=document.getElementById('routeList');var dref=getDeferred_();
   var foc=focusNo?todayCache.filter(function(o){return String(o.no)===String(focusNo);})[0]:null;
@@ -2847,11 +2848,11 @@ function paintRoute(){
     var kic=(o._kind==='del')?'🚚':'🧺';
     var dist=(o._dist!=null)?(o._dist.toFixed(1)+' كم'):'';
     var late=dref.indexOf(String(o.no))>=0?' ⏳':'';
-    h+='<div class="ord" style="cursor:pointer" onclick="openFocus(\''+esc(o.no)+'\')"><div class="top"><div><strong style="font-size:17px">'+(i+1)+'. '+kic+' #'+esc(o.no)+late+'</strong> '+esc(o.cust||'عميل')+'</div><span class="badge">'+dist+'</span></div><div class="hint" style="margin:4px 0 0">'+tr('t_tapstart')+'</div></div>';
+    h+='<div class="ord" style="cursor:pointer" onclick="openFocus(\''+esc(o.no)+'\')"><div class="top"><div>'+kindPill_(o._kind)+' <strong style="font-size:17px">'+(i+1)+'. #'+esc(o.no)+late+'</strong></div><span class="badge">'+dist+'</span></div><div style="margin:5px 0 0;font-size:15px">'+esc(o.cust||'عميل')+'</div><div class="hint" style="margin:2px 0 0">'+tr('t_tapstart')+'</div></div>';
   });
   if(upCache&&upCache.length){
     h+='<div style="font-weight:800;margin:14px 0 4px">'+tr('t_upcoming')+' ('+upCache.length+')</div>';
-    h+=upCache.map(function(o){var ic=(o.status==='ready')?'🚚':'🧺';return '<div class="ord" style="opacity:.85"><div class="top"><div>'+ic+' <strong>#'+esc(o.no)+'</strong> '+esc(o.cust||'')+'</div><span class="badge">'+esc(o.pay||o.pdate||o.ddate||'')+'</span></div></div>';}).join('');
+    h+=upCache.map(function(o){var k=(o.status==='ready')?'del':'pick';return '<div class="ord" style="opacity:.9"><div class="top"><div>'+kindPill_(k)+' <strong>#'+esc(o.no)+'</strong> '+esc(o.cust||'')+'</div><span class="badge">'+esc(o.pay||o.pdate||o.ddate||'')+'</span></div></div>';}).join('');
   }
   l.innerHTML=h;
 }
@@ -2861,8 +2862,8 @@ function focusView_(o){
   var dist=(o._dist!=null)?(' · '+o._dist.toFixed(1)+' كم'):'';
   var bs='display:block;width:100%;border:0;border-radius:12px;padding:15px;cursor:pointer;font-weight:800;font-size:16px;margin:8px 0;';
   var h='<button class="btn-soft" style="'+bs+'background:#eef;color:var(--brand2)" onclick="backToList()">← '+tr('t_back2list')+'</button>';
-  h+='<div class="ord" style="padding:16px"><div style="font-size:20px;font-weight:800">'+kic+' '+klbl+' · #'+esc(o.no)+'</div>'+
-     '<div style="margin:6px 0;font-size:17px">'+esc(o.cust||'عميل')+(o.phone?(' · '+esc(o.phone)):'')+'</div>'+
+  h+='<div class="ord" style="padding:16px"><div>'+kindPill_(o._kind)+' <span style="font-size:20px;font-weight:800">#'+esc(o.no)+'</span></div>'+
+     '<div style="margin:8px 0 2px;font-size:17px">'+esc(o.cust||'عميل')+(o.phone?(' · '+esc(o.phone)):'')+'</div>'+
      '<div class="hint">'+dist+'</div>';
   if(o._lat!=null)h+='<button style="'+bs+'background:var(--brand);color:#fff" onclick="navStop(\''+esc(o.no)+'\')">🧭 '+tr('t_navigate')+'</button>';
   if(del)h+='<button style="'+bs+'background:#16a34a;color:#fff" onclick="deliverStop(\''+esc(o.no)+'\')">✅ '+tr('t_delivered')+'</button>';
