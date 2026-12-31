@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>المغاسل الأنيقة — طلب استلام</title>
+<style>
+:root{--brand:#1f7a8c;--brand2:#0b5563;--bg:#f2f7f8;--line:#d9e6e9;--ink:#0f2b31}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:460px;margin:0 auto;padding:18px 16px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px;box-shadow:0 6px 20px rgba(0,0,0,.04)}
+h1{font-size:21px;margin:4px 0}
+.logo{text-align:center;font-size:40px}
+.hint{color:#5b767c;font-size:14px;line-height:1.7;white-space:pre-line}
+label{display:block;font-weight:700;margin:12px 0 6px;font-size:15px}
+input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;font-size:16px;font-family:inherit;background:#fff}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:800;cursor:pointer;margin-top:14px;color:#fff;background:var(--brand)}
+.btn.sec{background:#eef;color:var(--brand2)}
+.btn.loc{background:#16a34a}
+.langbar{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.langbar button{flex:1;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:800;font-size:16px;cursor:pointer}
+.langbar button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ok{color:#16a34a;font-weight:700}
+.err{color:#c0392b;font-weight:700;margin-top:8px}
+.center{text-align:center}
+.big{font-size:22px;font-weight:800;margin:10px 0}
+.days{display:grid;gap:8px;margin-top:6px}
+.day{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:700;cursor:pointer;text-align:center;font-size:15px}
+.day.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">🧺</div>
+  <h1 class="center" id="ttl">المغاسل الأنيقة</h1>
+  <div class="langbar">
+    <button id="lb_ar" class="on" onclick="setLang('ar')">العربية</button>
+    <button id="lb_en" onclick="setLang('en')">English</button>
+  </div>
+
+  <!-- FORM -->
+  <div class="card" id="form">
+    <p class="hint" id="intro"></p>
+
+    <label id="l_name"></label>
+    <input id="f_name" type="text" autocomplete="name">
+
+    <label id="l_phone"></label>
+    <input id="f_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
+
+    <label id="l_loc"></label>
+    <button class="btn loc" id="b_loc" onclick="getLoc()"></button>
+    <div id="locMsg" class="hint"></div>
+    <input id="f_coords" type="text" inputmode="text" placeholder="24.7xxx, 46.7xxx" style="margin-top:8px">
+    <div class="hint" id="l_cohint"></div>
+
+    <label id="l_day"></label>
+    <div class="days" id="dayList"></div>
+
+    <button class="btn" id="b_submit" onclick="submitOrder()"></button>
+    <div id="formErr" class="err"></div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="card center hide" id="done">
+    <div class="big">✅</div>
+    <div class="big" id="d_title"></div>
+    <div class="hint" id="d_body"></div>
+    <div class="big" id="d_no" style="color:var(--brand)"></div>
+    <button class="btn sec" id="d_again" onclick="resetForm()"></button>
+  </div>
+</div>
+
+<script>
+var EXEC='https://script.google.com/macros/s/AKfycbwqfLejEfrxfGoaHP9s_lzUSD_vX12E8NSa4d9IASUIDG9W2yvKRV2GK8S5v2q0c6m72g/exec';
+var L='ar', sel={lat:'',lng:'',day:'',iso:''};
+var T={
+ ar:{ttl:'المغاسل الأنيقة',
+   intro:'نستلم ونوصّل غسيلك لين باب بيتك 👕\nالملابس، مفارش السرير، الستائر، السجاد، الجزم وغيرها.\n✨ أفضل الأسعار ونظافة تفرق.\n🕔 الاستلام والتسليم من ٥ إلى ١٠ مساءً · 🚫 الجمعة إجازة',
+   name:'الاسم', phone:'رقم الجوال', loc:'موقعك',
+   locbtn:'📍 شارك موقعي الحالي', locok:'تم تحديد موقعك ✅', locerr:'ما قدرنا نحدد موقعك، اكتب الإحداثيات تحت أو جرّب مرة ثانية.',
+   cohint:'أو الصق إحداثيات موقعك (مثال: 24.7243, 46.7603)',
+   day:'يوم الاستلام', submit:'🧺 اطلب الاستلام',
+   e_name:'اكتب اسمك', e_phone:'اكتب رقم جوالك', e_loc:'حدد موقعك أو الصق الإحداثيات', e_day:'اختر يوم الاستلام', e_net:'صار خطأ، جرّب مرة ثانية',
+   dtitle:'تم استلام طلبك بإذن الله', dbody:'راح يتواصل معك السائق بين ٥ و١٠ مساءً يوم الاستلام. حياك الله 🙏', dno:'رقم طلبك: ', again:'طلب جديد'},
+ en:{ttl:'Elegant Laundry',
+   intro:'We pick up and deliver right from your door 👕\nClothes, bed covers, curtains, carpets, shoes & more.\n✨ Best prices with high-quality service.\n🕔 Pickup & delivery 5–10 PM · 🚫 Closed Fridays',
+   name:'Name', phone:'Mobile number', loc:'Your location',
+   locbtn:'📍 Share my location', locok:'Location captured ✅', locerr:"Couldn't get your location — type coordinates below or try again.",
+   cohint:'Or paste your coordinates (e.g. 24.7243, 46.7603)',
+   day:'Pickup day', submit:'🧺 Request pickup',
+   e_name:'Enter your name', e_phone:'Enter your mobile number', e_loc:'Set your location or paste coordinates', e_day:'Choose a pickup day', e_net:'Something went wrong, please try again',
+   dtitle:'Your pickup is booked', dbody:'The driver will contact you between 5 and 10 PM on your pickup day. Thank you 🙏', dno:'Your order no: ', again:'New request'}
+};
+function setLang(l){L=l;document.documentElement.lang=l;document.documentElement.dir=(l==='ar')?'rtl':'ltr';
+  document.getElementById('lb_ar').className=(l==='ar')?'on':'';document.getElementById('lb_en').className=(l==='en')?'on':'';
+  paint();}
+function paint(){var t=T[L];
+  document.getElementById('ttl').textContent=t.ttl;
+  document.getElementById('intro').textContent=t.intro;
+  document.getElementById('l_name').textContent=t.name;
+  document.getElementById('l_phone').textContent=t.phone;
+  document.getElementById('l_loc').textContent=t.loc;
+  document.getElementById('b_loc').textContent=t.locbtn;
+  document.getElementById('l_cohint').textContent=t.cohint;
+  document.getElementById('l_day').textContent=t.day;
+  document.getElementById('b_submit').textContent=t.submit;
+  document.getElementById('d_again').textContent=t.again;
+  renderDays();
+}
+function toAr(n){return (L==='ar')?String(n).replace(/[0-9]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'[+x];}):String(n);}
+function renderDays(){
+  var now=new Date(),hour=now.getHours();
+  var d=new Date(now.getTime());if(hour>=17)d.setDate(d.getDate()+1);
+  var dAr=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  var dEn=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var mAr=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var mEn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var html='',g=0,cnt=0;
+  while(cnt<7&&g<14){
+    if(d.getDay()!==5){
+      var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      var title=(L==='ar')?(dAr[d.getDay()]+' '+toAr(d.getDate())+' '+mAr[d.getMonth()]):(dEn[d.getDay()]+', '+d.getDate()+' '+mEn[d.getMonth()]);
+      var on=(sel.iso===iso)?' on':'';
+      html+='<div class="day'+on+'" data-iso="'+iso+'" data-title="'+title+'" onclick="pickDay(this)">'+title+'</div>';
+      cnt++;
+    }
+    d.setDate(d.getDate()+1);g++;
+  }
+  document.getElementById('dayList').innerHTML=html;
+}
+function pickDay(el){sel.iso=el.getAttribute('data-iso');sel.day=el.getAttribute('data-title');
+  document.querySelectorAll('.day').forEach(function(x){x.className='day';});el.className='day on';}
+function getLoc(){var t=T[L];var m=document.getElementById('locMsg');m.textContent='...';
+  if(!navigator.geolocation){m.textContent=t.locerr;return;}
+  navigator.geolocation.getCurrentPosition(function(p){
+    sel.lat=p.coords.latitude.toFixed(6);sel.lng=p.coords.longitude.toFixed(6);
+    m.innerHTML='<span class="ok">'+t.locok+'</span>';
+    document.getElementById('f_coords').value=sel.lat+', '+sel.lng;
+  },function(){m.textContent=t.locerr;},{enableHighAccuracy:true,timeout:10000});
+}
+function parseCoords(){var v=(document.getElementById('f_coords').value||'').trim();
+  var m=v.match(/(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);if(m){sel.lat=m[1];sel.lng=m[2];return true;}return false;}
+function submitOrder(){var t=T[L];var err=document.getElementById('formErr');err.textContent='';
+  var name=(document.getElementById('f_name').value||'').trim();
+  var phone=(document.getElementById('f_phone').value||'').trim();
+  if(!name){err.textContent=t.e_name;return;}
+  if(!phone){err.textContent=t.e_phone;return;}
+  if(!sel.lat){if(!parseCoords()){err.textContent=t.e_loc;return;}}
+  if(!sel.iso){err.textContent=t.e_day;return;}
+  var btn=document.getElementById('b_submit');btn.disabled=true;btn.textContent='...';
+  var cb='cb'+Date.now();
+  window[cb]=function(d){btn.disabled=false;btn.textContent=t.submit;
+    if(d&&d.ok){showDone(d.no);}else{err.textContent=t.e_net;}};
+  var params={action:'neworder',callback:cb,name:name,phone:phone,lat:sel.lat,lng:sel.lng,day:sel.day,iso:sel.iso,lang:L};
+  var q=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  var s=document.createElement('script');s.src=EXEC+'?'+q;
+  s.onerror=function(){btn.disabled=false;btn.textContent=t.submit;err.textContent=t.e_net;};
+  document.body.appendChild(s);
+  setTimeout(function(){if(btn.disabled){btn.disabled=false;btn.textContent=t.submit;err.textContent=t.e_net;}},15000);
+}
+function showDone(no){var t=T[L];
+  document.getElementById('form').classList.add('hide');
+  var dn=document.getElementById('done');dn.classList.remove('hide');
+  document.getElementById('d_title').textContent=t.dtitle;
+  document.getElementById('d_body').textContent=t.dbody;
+  document.getElementById('d_no').textContent=t.dno+(no||'');
+  window.scrollTo(0,0);
+}
+function resetForm(){sel={lat:'',lng:'',day:'',iso:''};
+  document.getElementById('f_name').value='';document.getElementById('f_phone').value='';
+  document.getElementById('f_coords').value='';document.getElementById('locMsg').textContent='';
+  document.getElementById('done').classList.add('hide');document.getElementById('form').classList.remove('hide');
+  paint();window.scrollTo(0,0);
+}
+setLang('ar');
+</script>
+</body>
+</html>
