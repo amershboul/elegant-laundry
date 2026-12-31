@@ -66,9 +66,9 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
     <label id="l_loc"></label>
     <button class="btn loc" id="b_loc" onclick="locateMe()" style="margin-top:4px"></button>
     <div id="locMsg" class="hint"></div>
-    <div id="mapWrap"><div id="map"></div><div id="centerPin">📍</div></div>
-    <input id="f_coords" class="hide" type="text" inputmode="text" placeholder="24.7243, 46.7603" style="margin-top:8px">
-    <div id="cohint" class="hint hide"></div>
+    <div id="mapWrap" class="hide"><div id="map"></div><div id="centerPin">📍</div></div>
+    <input id="f_coords" type="text" inputmode="text" placeholder="24.7243, 46.7603" style="margin-top:8px">
+    <div id="cohint" class="hint"></div>
 
     <label id="l_day"></label>
     <div class="days" id="dayList"></div>
@@ -105,8 +105,8 @@ var STC={requested:'#2563eb',picked:'#7c3aed',cleaning:'#d97706',ready:'#16a34a'
 var T={
  ar:{ttl:'المغاسل الأنيقة', torder:'🧺 طلب جديد', ttrack:'🔍 تتبع طلبي',
    intro:'نستلم ونوصّل غسيلك لين باب بيتك 👕\nالملابس، مفارش السرير، الستائر، السجاد، الجزم وغيرها.\n✨ أفضل الأسعار ونظافة تفرق.\n🕔 الاستلام والتسليم من ٥ إلى ١٠ مساءً · 🚫 الجمعة إجازة',
-   name:'الاسم', phone:'رقم الجوال', loc:'موقعك — اضغط «حدد موقعي» أو حرّك الخريطة حتى يصير الدبوس 📍 على بيتك', cohint:'إذا ما ظهرت الخريطة، اضغط «حدد موقعي» أو الصق إحداثياتك (مثال: 24.7243, 46.7603)',
-   locbtn:'📍 حدد موقعي الحالي', locok:'تم تحديد موقعك ✅', locerr:'ما قدرنا نحدد موقعك، اسحب الدبوس على الخريطة.',
+   name:'الاسم', phone:'رقم الجوال', loc:'موقعك', viewmap:'اعرض على خرائط قوقل 🗺️', cohint:'اضغط «حدد موقعي» عشان نحدد موقعك تلقائياً، وتقدر تتأكد منه على خرائط قوقل. أو الصق إحداثياتك / رابط الموقع.',
+   locbtn:'📍 حدد موقعي الحالي (GPS)', locok:'تم تحديد موقعك ✅', locerr:'ما قدرنا نحدد موقعك، اسحب الدبوس على الخريطة.',
    day:'يوم الاستلام', submit:'🧺 اطلب الاستلام',
    e_name:'اكتب اسمك', e_phone:'اكتب رقم جوالك', e_loc:'حدد موقعك على الخريطة', e_day:'اختر يوم الاستلام', e_net:'صار خطأ، جرّب مرة ثانية',
    dtitle:'تم استلام طلبك بإذن الله', dbody:'راح يتواصل معك السائق بين ٥ و١٠ مساءً يوم الاستلام. حياك الله 🙏', dno:'رقم طلبك: ', again:'طلب جديد',
@@ -114,8 +114,8 @@ var T={
    st:{requested:'تم استلام الطلب، بانتظار السائق',picked:'تم استلام غسيلك',cleaning:'تحت الغسيل الآن',ready:'جاهز، في الطريق للتوصيل',delivered:'تم التوصيل ✅',cancelled:'ملغي'}},
  en:{ttl:'Elegant Laundry', torder:'🧺 New order', ttrack:'🔍 Track order',
    intro:'We pick up and deliver right from your door 👕\nClothes, bed covers, curtains, carpets, shoes & more.\n✨ Best prices with high-quality service.\n🕔 Pickup & delivery 5–10 PM · 🚫 Closed Fridays',
-   name:'Name', phone:'Mobile number', loc:'Your location — tap Locate me, or move the map so the pin 📍 is on your home', cohint:"If the map doesn't show, tap Locate me, or paste coordinates (e.g. 24.7243, 46.7603)",
-   locbtn:'📍 Locate me', locok:'Location set ✅', locerr:"Couldn't get your location — drag the pin on the map.",
+   name:'Name', phone:'Mobile number', loc:'Your location', viewmap:'View on Google Maps 🗺️', cohint:'Tap Locate me to set your location automatically — you can verify it on Google Maps. Or paste coordinates / a location link.',
+   locbtn:'📍 Locate me (GPS)', locok:'Location set ✅', locerr:"Couldn't get your location — drag the pin on the map.",
    day:'Pickup day', submit:'🧺 Request pickup',
    e_name:'Enter your name', e_phone:'Enter your mobile number', e_loc:'Set your location on the map', e_day:'Choose a pickup day', e_net:'Something went wrong, please try again',
    dtitle:'Your pickup is booked', dbody:'The driver will contact you between 5 and 10 PM on your pickup day. Thank you 🙏', dno:'Your order no: ', again:'New request',
@@ -148,6 +148,7 @@ function paint(){var t=T[L];
   document.getElementById('t_intro').textContent=t.tintro;
   document.getElementById('l_track').textContent=t.ltrack;
   document.getElementById('b_track').textContent=t.btrack;
+  document.getElementById('cohint').textContent=t.cohint;
   renderDays();
 }
 function toAr(n){return (L==='ar')?String(n).replace(/[0-9]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'[+x];}):String(n);}
@@ -196,7 +197,11 @@ function initMap(){
     var la=p.coords.latitude,ln=p.coords.longitude;userMoved=true;map.setView([la,ln],16);setSel(la,ln);
   },function(){},{enableHighAccuracy:true,timeout:8000});}
 }
-function setSel(lat,lng){sel.lat=(+lat).toFixed(6);sel.lng=(+lng).toFixed(6);document.getElementById('locMsg').innerHTML='<span class="ok">'+T[L].locok+'</span>';}
+function setSel(lat,lng){sel.lat=(+lat).toFixed(6);sel.lng=(+lng).toFixed(6);
+  var link='https://www.google.com/maps?q='+sel.lat+','+sel.lng;
+  document.getElementById('locMsg').innerHTML='<span class="ok">'+T[L].locok+'</span> · <a href="'+link+'" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:800;text-decoration:underline">'+T[L].viewmap+'</a>';
+  document.getElementById('f_coords').value=sel.lat+', '+sel.lng;
+}
 function locateMe(){var m=document.getElementById('locMsg');m.textContent='...';
   if(!navigator.geolocation){m.textContent=T[L].locerr;return;}
   navigator.geolocation.getCurrentPosition(function(p){
@@ -256,7 +261,6 @@ function resetForm(){sel={lat:'',lng:'',day:'',iso:''};userMoved=false;
   paint();setMode('order');window.scrollTo(0,0);
 }
 setLang('ar');
-initMap();
 </script>
 </body>
 </html>
