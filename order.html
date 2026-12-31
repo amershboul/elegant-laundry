@@ -64,10 +64,11 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
     <input id="f_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
 
     <label id="l_loc"></label>
-    <div id="mapWrap"><div id="map"></div><div id="centerPin">📍</div></div>
-    <button class="btn loc" id="b_loc" onclick="locateMe()"></button>
+    <button class="btn loc" id="b_loc" onclick="locateMe()" style="margin-top:4px"></button>
     <div id="locMsg" class="hint"></div>
+    <div id="mapWrap"><div id="map"></div><div id="centerPin">📍</div></div>
     <input id="f_coords" class="hide" type="text" inputmode="text" placeholder="24.7243, 46.7603" style="margin-top:8px">
+    <div id="cohint" class="hint hide"></div>
 
     <label id="l_day"></label>
     <div class="days" id="dayList"></div>
@@ -104,7 +105,7 @@ var STC={requested:'#2563eb',picked:'#7c3aed',cleaning:'#d97706',ready:'#16a34a'
 var T={
  ar:{ttl:'المغاسل الأنيقة', torder:'🧺 طلب جديد', ttrack:'🔍 تتبع طلبي',
    intro:'نستلم ونوصّل غسيلك لين باب بيتك 👕\nالملابس، مفارش السرير، الستائر، السجاد، الجزم وغيرها.\n✨ أفضل الأسعار ونظافة تفرق.\n🕔 الاستلام والتسليم من ٥ إلى ١٠ مساءً · 🚫 الجمعة إجازة',
-   name:'الاسم', phone:'رقم الجوال', loc:'موقعك — حرّك الخريطة حتى يصير الدبوس 📍 على بيتك',
+   name:'الاسم', phone:'رقم الجوال', loc:'موقعك — اضغط «حدد موقعي» أو حرّك الخريطة حتى يصير الدبوس 📍 على بيتك', cohint:'إذا ما ظهرت الخريطة، اضغط «حدد موقعي» أو الصق إحداثياتك (مثال: 24.7243, 46.7603)',
    locbtn:'📍 حدد موقعي الحالي', locok:'تم تحديد موقعك ✅', locerr:'ما قدرنا نحدد موقعك، اسحب الدبوس على الخريطة.',
    day:'يوم الاستلام', submit:'🧺 اطلب الاستلام',
    e_name:'اكتب اسمك', e_phone:'اكتب رقم جوالك', e_loc:'حدد موقعك على الخريطة', e_day:'اختر يوم الاستلام', e_net:'صار خطأ، جرّب مرة ثانية',
@@ -113,7 +114,7 @@ var T={
    st:{requested:'تم استلام الطلب، بانتظار السائق',picked:'تم استلام غسيلك',cleaning:'تحت الغسيل الآن',ready:'جاهز، في الطريق للتوصيل',delivered:'تم التوصيل ✅',cancelled:'ملغي'}},
  en:{ttl:'Elegant Laundry', torder:'🧺 New order', ttrack:'🔍 Track order',
    intro:'We pick up and deliver right from your door 👕\nClothes, bed covers, curtains, carpets, shoes & more.\n✨ Best prices with high-quality service.\n🕔 Pickup & delivery 5–10 PM · 🚫 Closed Fridays',
-   name:'Name', phone:'Mobile number', loc:'Your location — move the map so the pin 📍 is on your home',
+   name:'Name', phone:'Mobile number', loc:'Your location — tap Locate me, or move the map so the pin 📍 is on your home', cohint:"If the map doesn't show, tap Locate me, or paste coordinates (e.g. 24.7243, 46.7603)",
    locbtn:'📍 Locate me', locok:'Location set ✅', locerr:"Couldn't get your location — drag the pin on the map.",
    day:'Pickup day', submit:'🧺 Request pickup',
    e_name:'Enter your name', e_phone:'Enter your mobile number', e_loc:'Set your location on the map', e_day:'Choose a pickup day', e_net:'Something went wrong, please try again',
@@ -172,15 +173,24 @@ function renderDays(){
 }
 function pickDay(el){sel.iso=el.getAttribute('data-iso');sel.day=el.getAttribute('data-title');
   document.querySelectorAll('.day').forEach(function(x){x.className='day';});el.className='day on';}
-var userMoved=false;
+var userMoved=false, tileOK=false;
+function showMapFallback(){
+  var w=document.getElementById('mapWrap');if(w)w.classList.add('hide');
+  document.getElementById('f_coords').classList.remove('hide');
+  var ch=document.getElementById('cohint');ch.classList.remove('hide');ch.textContent=T[L].cohint;
+}
 function initMap(){
-  if(!window.L){document.getElementById('mapWrap').classList.add('hide');document.getElementById('f_coords').classList.remove('hide');return;}
+  if(!window.L){showMapFallback();return;}
   map=L.map('map',{zoomControl:true}).setView(SHOP,13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  var tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+  tiles.on('load',function(){tileOK=true;});
+  tiles.on('tileerror',function(){if(!tileOK)showMapFallback();});
+  tiles.addTo(map);
   map.on('movestart',function(){userMoved=true;});
   map.on('moveend',function(){if(userMoved){var c=map.getCenter();setSel(c.lat,c.lng);}});
-  setTimeout(function(){map.invalidateSize();},300);
-  setTimeout(function(){map.invalidateSize();},900);
+  setTimeout(function(){if(map)map.invalidateSize();},300);
+  setTimeout(function(){if(map)map.invalidateSize();},900);
+  setTimeout(function(){if(!tileOK)showMapFallback();},5000);
 }
 function setSel(lat,lng){sel.lat=(+lat).toFixed(6);sel.lng=(+lng).toFixed(6);document.getElementById('locMsg').innerHTML='<span class="ok">'+T[L].locok+'</span>';}
 function locateMe(){var m=document.getElementById('locMsg');m.textContent='...';
