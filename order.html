@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>المغاسل الأنيقة — طلب استلام</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--brand:#1f7a8c;--brand2:#0b5563;--bg:#f2f7f8;--line:#d9e6e9;--ink:#0f2b31}
 *{box-sizing:border-box}
@@ -17,10 +18,13 @@ label{display:block;font-weight:700;margin:12px 0 6px;font-size:15px}
 input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;font-size:16px;font-family:inherit;background:#fff}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:800;cursor:pointer;margin-top:14px;color:#fff;background:var(--brand)}
 .btn.sec{background:#eef;color:var(--brand2)}
-.btn.loc{background:#16a34a}
+.btn.loc{background:#16a34a;margin-top:8px}
 .langbar{display:flex;gap:8px;justify-content:center;margin-top:8px}
 .langbar button{flex:1;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:800;font-size:16px;cursor:pointer}
 .langbar button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tabs{display:flex;gap:8px;margin-top:12px}
+.tabs button{flex:1;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.tabs button.on{background:var(--brand2);color:#fff;border-color:var(--brand2)}
 .ok{color:#16a34a;font-weight:700}
 .err{color:#c0392b;font-weight:700;margin-top:8px}
 .center{text-align:center}
@@ -28,7 +32,10 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
 .days{display:grid;gap:8px;margin-top:6px}
 .day{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:700;cursor:pointer;text-align:center;font-size:15px}
 .day.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+#map{height:230px;border-radius:12px;border:1px solid var(--line);margin-top:6px}
 .hide{display:none}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:800;color:#fff}
 </style>
 </head>
 <body>
@@ -39,8 +46,12 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
     <button id="lb_ar" class="on" onclick="setLang('ar')">العربية</button>
     <button id="lb_en" onclick="setLang('en')">English</button>
   </div>
+  <div class="tabs">
+    <button id="tb_order" class="on" onclick="setMode('order')"></button>
+    <button id="tb_track" onclick="setMode('track')"></button>
+  </div>
 
-  <!-- FORM -->
+  <!-- ORDER FORM -->
   <div class="card" id="form">
     <p class="hint" id="intro"></p>
 
@@ -51,16 +62,24 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
     <input id="f_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
 
     <label id="l_loc"></label>
-    <button class="btn loc" id="b_loc" onclick="getLoc()"></button>
+    <div id="map"></div>
+    <button class="btn loc" id="b_loc" onclick="locateMe()"></button>
     <div id="locMsg" class="hint"></div>
-    <input id="f_coords" type="text" inputmode="text" placeholder="24.7xxx, 46.7xxx" style="margin-top:8px">
-    <div class="hint" id="l_cohint"></div>
 
     <label id="l_day"></label>
     <div class="days" id="dayList"></div>
 
     <button class="btn" id="b_submit" onclick="submitOrder()"></button>
     <div id="formErr" class="err"></div>
+  </div>
+
+  <!-- TRACK -->
+  <div class="card hide" id="track">
+    <p class="hint" id="t_intro"></p>
+    <label id="l_track"></label>
+    <input id="f_track" type="text" inputmode="text" placeholder="C1 / 05xxxxxxxx">
+    <button class="btn" id="b_track" onclick="trackOrder()"></button>
+    <div id="trackRes"></div>
   </div>
 
   <!-- SUCCESS -->
@@ -73,41 +92,58 @@ input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 var EXEC='https://script.google.com/macros/s/AKfycbwqfLejEfrxfGoaHP9s_lzUSD_vX12E8NSa4d9IASUIDG9W2yvKRV2GK8S5v2q0c6m72g/exec';
-var L='ar', sel={lat:'',lng:'',day:'',iso:''};
+var SHOP=[24.7243,46.7603];
+var L='ar', mode='order', sel={lat:'',lng:'',day:'',iso:''}, map=null, marker=null;
+var STC={requested:'#2563eb',picked:'#7c3aed',cleaning:'#d97706',ready:'#16a34a',delivered:'#0b5563',cancelled:'#c0392b'};
 var T={
- ar:{ttl:'المغاسل الأنيقة',
+ ar:{ttl:'المغاسل الأنيقة', torder:'🧺 طلب جديد', ttrack:'🔍 تتبع طلبي',
    intro:'نستلم ونوصّل غسيلك لين باب بيتك 👕\nالملابس، مفارش السرير، الستائر، السجاد، الجزم وغيرها.\n✨ أفضل الأسعار ونظافة تفرق.\n🕔 الاستلام والتسليم من ٥ إلى ١٠ مساءً · 🚫 الجمعة إجازة',
-   name:'الاسم', phone:'رقم الجوال', loc:'موقعك',
-   locbtn:'📍 شارك موقعي الحالي', locok:'تم تحديد موقعك ✅', locerr:'ما قدرنا نحدد موقعك، اكتب الإحداثيات تحت أو جرّب مرة ثانية.',
-   cohint:'أو الصق إحداثيات موقعك (مثال: 24.7243, 46.7603)',
+   name:'الاسم', phone:'رقم الجوال', loc:'موقعك (اسحب الدبوس على بيتك)',
+   locbtn:'📍 حدد موقعي الحالي', locok:'تم تحديد موقعك ✅', locerr:'ما قدرنا نحدد موقعك، اسحب الدبوس على الخريطة.',
    day:'يوم الاستلام', submit:'🧺 اطلب الاستلام',
-   e_name:'اكتب اسمك', e_phone:'اكتب رقم جوالك', e_loc:'حدد موقعك أو الصق الإحداثيات', e_day:'اختر يوم الاستلام', e_net:'صار خطأ، جرّب مرة ثانية',
-   dtitle:'تم استلام طلبك بإذن الله', dbody:'راح يتواصل معك السائق بين ٥ و١٠ مساءً يوم الاستلام. حياك الله 🙏', dno:'رقم طلبك: ', again:'طلب جديد'},
- en:{ttl:'Elegant Laundry',
+   e_name:'اكتب اسمك', e_phone:'اكتب رقم جوالك', e_loc:'حدد موقعك على الخريطة', e_day:'اختر يوم الاستلام', e_net:'صار خطأ، جرّب مرة ثانية',
+   dtitle:'تم استلام طلبك بإذن الله', dbody:'راح يتواصل معك السائق بين ٥ و١٠ مساءً يوم الاستلام. حياك الله 🙏', dno:'رقم طلبك: ', again:'طلب جديد',
+   tintro:'اكتب رقم طلبك (مثل C1) أو رقم جوالك لمتابعة حالته.', ltrack:'رقم الطلب أو الجوال', btrack:'🔍 تتبع', tnone:'ما لقينا طلب بهذا الرقم.',
+   st:{requested:'تم استلام الطلب، بانتظار السائق',picked:'تم استلام غسيلك',cleaning:'تحت الغسيل الآن',ready:'جاهز، في الطريق للتوصيل',delivered:'تم التوصيل ✅',cancelled:'ملغي'}},
+ en:{ttl:'Elegant Laundry', torder:'🧺 New order', ttrack:'🔍 Track order',
    intro:'We pick up and deliver right from your door 👕\nClothes, bed covers, curtains, carpets, shoes & more.\n✨ Best prices with high-quality service.\n🕔 Pickup & delivery 5–10 PM · 🚫 Closed Fridays',
-   name:'Name', phone:'Mobile number', loc:'Your location',
-   locbtn:'📍 Share my location', locok:'Location captured ✅', locerr:"Couldn't get your location — type coordinates below or try again.",
-   cohint:'Or paste your coordinates (e.g. 24.7243, 46.7603)',
+   name:'Name', phone:'Mobile number', loc:'Your location (drag the pin to your home)',
+   locbtn:'📍 Locate me', locok:'Location set ✅', locerr:"Couldn't get your location — drag the pin on the map.",
    day:'Pickup day', submit:'🧺 Request pickup',
-   e_name:'Enter your name', e_phone:'Enter your mobile number', e_loc:'Set your location or paste coordinates', e_day:'Choose a pickup day', e_net:'Something went wrong, please try again',
-   dtitle:'Your pickup is booked', dbody:'The driver will contact you between 5 and 10 PM on your pickup day. Thank you 🙏', dno:'Your order no: ', again:'New request'}
+   e_name:'Enter your name', e_phone:'Enter your mobile number', e_loc:'Set your location on the map', e_day:'Choose a pickup day', e_net:'Something went wrong, please try again',
+   dtitle:'Your pickup is booked', dbody:'The driver will contact you between 5 and 10 PM on your pickup day. Thank you 🙏', dno:'Your order no: ', again:'New request',
+   tintro:'Enter your order number (e.g. C1) or your mobile to check its status.', ltrack:'Order number or mobile', btrack:'🔍 Track', tnone:'No order found for that.',
+   st:{requested:'Order received, awaiting driver',picked:'Your laundry is collected',cleaning:'Being washed now',ready:'Ready, out for delivery',delivered:'Delivered ✅',cancelled:'Cancelled'}}
 };
 function setLang(l){L=l;document.documentElement.lang=l;document.documentElement.dir=(l==='ar')?'rtl':'ltr';
   document.getElementById('lb_ar').className=(l==='ar')?'on':'';document.getElementById('lb_en').className=(l==='en')?'on':'';
   paint();}
+function setMode(m){mode=m;
+  document.getElementById('tb_order').className=(m==='order')?'on':'';
+  document.getElementById('tb_track').className=(m==='track')?'on':'';
+  document.getElementById('form').classList.toggle('hide',m!=='order');
+  document.getElementById('track').classList.toggle('hide',m!=='track');
+  document.getElementById('done').classList.add('hide');
+  if(m==='order'&&map)setTimeout(function(){map.invalidateSize();},200);
+}
 function paint(){var t=T[L];
   document.getElementById('ttl').textContent=t.ttl;
+  document.getElementById('tb_order').textContent=t.torder;
+  document.getElementById('tb_track').textContent=t.ttrack;
   document.getElementById('intro').textContent=t.intro;
   document.getElementById('l_name').textContent=t.name;
   document.getElementById('l_phone').textContent=t.phone;
   document.getElementById('l_loc').textContent=t.loc;
   document.getElementById('b_loc').textContent=t.locbtn;
-  document.getElementById('l_cohint').textContent=t.cohint;
   document.getElementById('l_day').textContent=t.day;
   document.getElementById('b_submit').textContent=t.submit;
   document.getElementById('d_again').textContent=t.again;
+  document.getElementById('t_intro').textContent=t.tintro;
+  document.getElementById('l_track').textContent=t.ltrack;
+  document.getElementById('b_track').textContent=t.btrack;
   renderDays();
 }
 function toAr(n){return (L==='ar')?String(n).replace(/[0-9]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'[+x];}):String(n);}
@@ -133,33 +169,57 @@ function renderDays(){
 }
 function pickDay(el){sel.iso=el.getAttribute('data-iso');sel.day=el.getAttribute('data-title');
   document.querySelectorAll('.day').forEach(function(x){x.className='day';});el.className='day on';}
-function getLoc(){var t=T[L];var m=document.getElementById('locMsg');m.textContent='...';
-  if(!navigator.geolocation){m.textContent=t.locerr;return;}
-  navigator.geolocation.getCurrentPosition(function(p){
-    sel.lat=p.coords.latitude.toFixed(6);sel.lng=p.coords.longitude.toFixed(6);
-    m.innerHTML='<span class="ok">'+t.locok+'</span>';
-    document.getElementById('f_coords').value=sel.lat+', '+sel.lng;
-  },function(){m.textContent=t.locerr;},{enableHighAccuracy:true,timeout:10000});
+function initMap(){
+  map=L.map('map',{zoomControl:true}).setView(SHOP,13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  var pin=L.divIcon({html:'<div style="font-size:36px;line-height:1;transform:translate(-2px,-6px)">📍</div>',className:'',iconSize:[36,36],iconAnchor:[16,34]});
+  marker=L.marker(SHOP,{draggable:true,icon:pin}).addTo(map);
+  marker.on('dragend',function(){var p=marker.getLatLng();setSel(p.lat,p.lng);});
+  map.on('click',function(e){marker.setLatLng(e.latlng);setSel(e.latlng.lat,e.latlng.lng);});
 }
-function parseCoords(){var v=(document.getElementById('f_coords').value||'').trim();
-  var m=v.match(/(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);if(m){sel.lat=m[1];sel.lng=m[2];return true;}return false;}
+function setSel(lat,lng){sel.lat=(+lat).toFixed(6);sel.lng=(+lng).toFixed(6);document.getElementById('locMsg').innerHTML='<span class="ok">'+T[L].locok+'</span>';}
+function locateMe(){var m=document.getElementById('locMsg');m.textContent='...';
+  if(!navigator.geolocation){m.textContent=T[L].locerr;return;}
+  navigator.geolocation.getCurrentPosition(function(p){
+    var la=p.coords.latitude,ln=p.coords.longitude;
+    map.setView([la,ln],16);marker.setLatLng([la,ln]);setSel(la,ln);
+  },function(){m.textContent=T[L].locerr;},{enableHighAccuracy:true,timeout:10000});
+}
+function jsonpCall(params,ondone){
+  var cb='cb'+Date.now()+Math.floor(Math.random()*1000);
+  params.callback=cb;
+  window[cb]=function(d){try{delete window[cb];}catch(e){}ondone(d);};
+  var q=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  var s=document.createElement('script');s.src=EXEC+'?'+q;
+  s.onerror=function(){ondone(null);};
+  document.body.appendChild(s);
+  setTimeout(function(){if(window[cb]){try{delete window[cb];}catch(e){}ondone(null);}},15000);
+}
 function submitOrder(){var t=T[L];var err=document.getElementById('formErr');err.textContent='';
   var name=(document.getElementById('f_name').value||'').trim();
   var phone=(document.getElementById('f_phone').value||'').trim();
   if(!name){err.textContent=t.e_name;return;}
   if(!phone){err.textContent=t.e_phone;return;}
-  if(!sel.lat){if(!parseCoords()){err.textContent=t.e_loc;return;}}
+  if(!sel.lat){err.textContent=t.e_loc;return;}
   if(!sel.iso){err.textContent=t.e_day;return;}
   var btn=document.getElementById('b_submit');btn.disabled=true;btn.textContent='...';
-  var cb='cb'+Date.now();
-  window[cb]=function(d){btn.disabled=false;btn.textContent=t.submit;
-    if(d&&d.ok){showDone(d.no);}else{err.textContent=t.e_net;}};
-  var params={action:'neworder',callback:cb,name:name,phone:phone,lat:sel.lat,lng:sel.lng,day:sel.day,iso:sel.iso,lang:L};
-  var q=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
-  var s=document.createElement('script');s.src=EXEC+'?'+q;
-  s.onerror=function(){btn.disabled=false;btn.textContent=t.submit;err.textContent=t.e_net;};
-  document.body.appendChild(s);
-  setTimeout(function(){if(btn.disabled){btn.disabled=false;btn.textContent=t.submit;err.textContent=t.e_net;}},15000);
+  jsonpCall({action:'neworder',name:name,phone:phone,lat:sel.lat,lng:sel.lng,day:sel.day,iso:sel.iso,lang:L},function(d){
+    btn.disabled=false;btn.textContent=t.submit;
+    if(d&&d.ok){showDone(d.no);}else{err.textContent=t.e_net;}
+  });
+}
+function trackOrder(){var t=T[L];var box=document.getElementById('trackRes');box.innerHTML='...';
+  var q=(document.getElementById('f_track').value||'').trim();if(!q){box.innerHTML='';return;}
+  var params={action:'track'};
+  if(/[a-zA-Z]/.test(q))params.no=q.toUpperCase();else params.phone=q.replace(/\D/g,'');
+  jsonpCall(params,function(d){
+    if(!d||!d.ok){box.innerHTML='<div class="err">'+t.e_net+'</div>';return;}
+    if(!d.orders||!d.orders.length){box.innerHTML='<div class="hint">'+t.tnone+'</div>';return;}
+    box.innerHTML=d.orders.map(function(o){
+      var lab=t.st[o.status]||o.status;var col=STC[o.status]||'#555';
+      return '<div class="stat"><div style="font-weight:800">#'+o.no+'</div><div style="margin:6px 0"><span class="pill" style="background:'+col+'">'+lab+'</span></div><div class="hint">'+(o.day||'')+'</div></div>';
+    }).join('');
+  });
 }
 function showDone(no){var t=T[L];
   document.getElementById('form').classList.add('hide');
@@ -171,11 +231,13 @@ function showDone(no){var t=T[L];
 }
 function resetForm(){sel={lat:'',lng:'',day:'',iso:''};
   document.getElementById('f_name').value='';document.getElementById('f_phone').value='';
-  document.getElementById('f_coords').value='';document.getElementById('locMsg').textContent='';
+  document.getElementById('locMsg').textContent='';
+  if(marker){marker.setLatLng(SHOP);map.setView(SHOP,13);}
   document.getElementById('done').classList.add('hide');document.getElementById('form').classList.remove('hide');
-  paint();window.scrollTo(0,0);
+  paint();setMode('order');window.scrollTo(0,0);
 }
 setLang('ar');
+initMap();
 </script>
 </body>
 </html>
