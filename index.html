@@ -2582,7 +2582,7 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const APP_VERSION='4.4 — 2026-12-31';
+const APP_VERSION='4.5 — 2027-01-02';
 const LS={shop:'lndry_shop',cats:'lndry_cats',items:'lndry_items',inv:'lndry_inv',ctr:'lndry_ctr',dctr:'lndry_dctr',lang:'lndry_lang',ver:'lndry_ver'};
 const DATA_VERSION='unified-2026-12-26';
 const def_shop={name:'المغاسل الأنيقة',addr:'حي الروضة - شارع حفصة بنت عمر',vatNo:'',vatOn:'no',vatPct:15,printer:'80',footer:'شكراً لزيارتكم 🙏',mode:'shop',sheetUrl:'',lat:'24.7243',lng:'46.7603'};
@@ -3066,7 +3066,8 @@ function buildTicket(inv){
   return `<div style="height:24px"></div>
     <div class="r-shop">${esc(shop.name||'')}</div>
     <div class="r-sub" style="font-weight:800">وصل استلام</div>${tag}<div class="r-line"></div>
-    <div class="r-row"><span>فاتورة رقم</span><span>#${esc(inv.no)}</span></div>${custLine(inv)}${phoneLine(inv)}
+    <div class="r-row"><span>فاتورة رقم</span><span>#${esc(inv.no)}</span></div>
+    <div class="r-row"><span>التاريخ</span><span>${esc(inv.date)} ${esc(inv.time)}</span></div>${custLine(inv)}${phoneLine(inv)}
     <div class="r-line"></div><table class="r-tbl">${rows}</table><div class="r-line"></div>
     <div class="r-row r-total"><span>الإجمالي</span><span>${money(inv.total)} ر.س</span></div>
     <div class="r-foot" style="font-weight:800">يرجى إحضار هذا الوصل عند الاستلام 🙏</div>`;
